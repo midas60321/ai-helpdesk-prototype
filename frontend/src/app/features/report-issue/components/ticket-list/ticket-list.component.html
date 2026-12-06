@@ -1,0 +1,18 @@
+<div class="stats-grid" aria-label="Hibajegy statisztikák">
+  <mat-card class="stat-card"><span>Összes hibajegy</span><strong>{{ stats().total }}</strong></mat-card>
+  <mat-card class="stat-card"><span>Feldolgozás alatt</span><strong class="blue">{{ stats().processing }}</strong></mat-card>
+  <mat-card class="stat-card"><span>Magas prioritás</span><strong class="red">{{ stats().high }}</strong></mat-card>
+  <mat-card class="stat-card"><span>Létrehozva</span><strong class="green">{{ stats().created }}</strong></mat-card>
+</div>
+@if (error()) { <p class="load-error" role="alert">{{ error() }} Ellenőrizd, hogy a helyi API fut-e.</p> }
+<div class="filters-row">
+  <mat-form-field appearance="outline" class="search-field"><mat-label>Keresés hibajegyek között</mat-label><input matInput [ngModel]="search()" (ngModelChange)="setSearch($event)" /></mat-form-field>
+  <mat-form-field appearance="outline" class="priority-field"><mat-label>Prioritás</mat-label><mat-select [ngModel]="priority()" (ngModelChange)="setPriority($event)"><mat-option value="ALL">Mind</mat-option><mat-option value="Critical">Kritikus</mat-option><mat-option value="High">Magas</mat-option><mat-option value="Medium">Közepes</mat-option><mat-option value="Low">Alacsony</mat-option></mat-select></mat-form-field>
+  <div class="view-toggle" aria-label="Megjelenítés"><button type="button" [class.active]="!listView()" (click)="setView(false)" aria-label="Rácsnézet">▦</button><button type="button" [class.active]="listView()" (click)="setView(true)" aria-label="Listanézet">☰</button></div>
+</div>
+<div class="ticket-grid" [class.list-view]="listView()">
+  @for (ticket of page(); track ticket.id) {
+    <mat-card class="ticket-card"><div class="ticket-meta"><span class="priority-badge" [class]="ticket.priority?.toLowerCase() || 'unknown'">{{ ticket.priority ? priorityLabel[ticket.priority] : 'ELLENŐRZÉS' }}</span><span class="ticket-id">{{ ticket.externalTicketId || ticket.id.slice(0, 8) }}</span></div><h3>{{ ticket.title }}</h3><p class="category">{{ ticket.category || 'Besorolásra vár' }}</p><p class="summary">{{ ticket.summary }}</p><p class="assessment">Hatás: {{ ticket.businessImpact || '—' }} · Sürgősség: {{ ticket.urgency || '—' }}</p><p class="solution">{{ ticket.suggestedSolution }}</p><p class="reason">{{ ticket.priorityReason }}</p><p class="status" [class.processing]="ticket.status !== 'Created'"><span class="status-dot"></span>{{ ticket.requiresHumanReview ? 'Emberi ellenőrzés szükséges' : 'Hibajegy létrehozva' }}</p></mat-card>
+  } @empty { <p class="empty-state">Nincs a szűrésnek megfelelő hibajegy.</p> }
+</div>
+<mat-paginator [length]="filtered().length" [pageSize]="12" [pageSizeOptions]="[12]" [pageIndex]="pageIndex()" [hidePageSize]="true" aria-label="Hibajegyek lapozása" (page)="setPage($event)" />

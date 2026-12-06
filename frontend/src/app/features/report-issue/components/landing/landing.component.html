@@ -1,0 +1,14 @@
+<main class="app-shell">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-mark" aria-hidden="true">✦</div>
+      <div class="brand-copy"><h1>EATREND <span>AI Helpdesk</span></h1><p>Fejlesztői szakmai gyakorlati feladat</p></div>
+      <div class="user-avatar" aria-label="IT felhasználó">IT</div>
+    </div>
+  </header>
+  <section class="content" aria-label="Hibajegyek áttekintése">
+    <div class="section-heading"><div><span class="eyebrow">Áttekintés</span><h2>Hibajegyek</h2><p>Kövesd nyomon az informatikai bejelentéseket.</p></div><button mat-flat-button class="new-ticket-button" type="button" (click)="openForm()">＋ Új hibajegy</button></div>
+    <app-ticket-list />
+  </section>
+</main>
+@if (formOpen()) { <app-report-form (closed)="closeForm()" /> }

@@ -1,0 +1,11 @@
+<div class="dialog-backdrop" (click)="close()">
+  <mat-card class="dialog-card w-full" role="dialog" aria-modal="true" aria-labelledby="form-title" (click)="$event.stopPropagation()">
+    <div class="dialog-heading"><div><span class="eyebrow">Új bejelentés</span><h2 id="form-title">Új hibajegy</h2><p>Írd le a problémát, hogy az IT csapat segíthessen.</p></div><button mat-button type="button" (click)="close()" aria-label="Bezárás">✕</button></div>
+    <div class="form-section-title">Felhasználó adatai</div>
+    <div class="form-grid"><mat-form-field appearance="outline"><mat-label>Bejelentő neve</mat-label><input matInput [formField]="ticketForm.reporterName" autocomplete="name" />@if (ticketForm.reporterName().touched() && ticketForm.reporterName().invalid()) { <mat-error>Kötelező mező</mat-error> }</mat-form-field><mat-form-field appearance="outline"><mat-label>E-mail-cím</mat-label><input matInput [formField]="ticketForm.reporterEmail" type="email" autocomplete="email" />@if (ticketForm.reporterEmail().touched() && ticketForm.reporterEmail().invalid()) { <mat-error>Adj meg érvényes e-mail-címet</mat-error> }</mat-form-field><mat-form-field appearance="outline"><mat-label>Telephely</mat-label><input matInput [formField]="ticketForm.location" />@if (ticketForm.location().touched() && ticketForm.location().invalid()) { <mat-error>Kötelező mező</mat-error> }</mat-form-field></div>
+    <div class="form-section-title">Hiba</div>
+    <mat-form-field appearance="outline" class="description"><mat-label>Hiba megnevezése</mat-label><input matInput [formField]="ticketForm.title" />@if (ticketForm.title().touched() && ticketForm.title().invalid()) { <mat-error>Kötelező mező</mat-error> }</mat-form-field>
+    <mat-form-field appearance="outline" class="description"><mat-label>Részletes leírás</mat-label><textarea matInput [formField]="ticketForm.description" rows="5" placeholder="Mi történt, és mióta áll fenn a probléma?"></textarea>@if (ticketForm.description().touched() && ticketForm.description().invalid()) { <mat-error>Kötelező mező</mat-error> }</mat-form-field>
+    <div class="dialog-actions"><button mat-stroked-button type="button" (click)="close()">Mégse</button><button mat-flat-button type="button" [disabled]="ticketForm().invalid()" (click)="submit()">Beküldés</button></div>
+  </mat-card>
+</div>
