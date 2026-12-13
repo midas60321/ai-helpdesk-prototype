@@ -4,7 +4,7 @@ import { applyEach, form, FormField, maxLength, pattern, required } from '@angul
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
-import { ClassificationExample, PriorityMatrix, TicketPriority } from '../../models/ticket.model';
+import { ClassificationExample, PriorityMatrix, PriorityMatrixResponse, TicketPriority } from '../../models/ticket.model';
 import { TicketsApiService } from '../../services/tickets-api.service';
 
 @Component({
@@ -32,6 +32,7 @@ export class PriorityMatrixComponent implements OnInit {
   protected readonly urgencyLabels: readonly string[] = ['Low', 'Medium', 'High'];
   protected readonly priorityOptions: readonly TicketPriority[] = ['Low', 'Medium', 'High', 'Critical'];
   protected readonly loaded: WritableSignal<boolean> = signal(false);
+  protected readonly supportsExamples: WritableSignal<boolean> = signal(false);
   protected readonly busy: WritableSignal<boolean> = signal(false);
   protected readonly error: WritableSignal<string> = signal('');
   protected readonly saved: WritableSignal<boolean> = signal(false);
@@ -39,7 +40,7 @@ export class PriorityMatrixComponent implements OnInit {
   ngOnInit(): void { this.load(); }
 
   protected addExample(): void {
-    if (this.busy() || this.examples().length >= 10) return;
+    if (this.busy() || !this.supportsExamples() || this.examples().length >= 10) return;
     this.model.update(matrix => ({ ...matrix, examples: [...matrix.examples, { scenario: '', impact: 'Individual', urgency: 'Low' }] }));
   }
 
@@ -52,7 +53,7 @@ export class PriorityMatrixComponent implements OnInit {
     this.busy.set(true);
     this.error.set('');
     this.api.getPriorityMatrix().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (matrix: PriorityMatrix): void => {
+      next: (matrix: PriorityMatrixResponse): void => {
         this.setSavedMatrix(matrix);
         this.loaded.set(true);
         this.busy.set(false);
@@ -66,14 +67,14 @@ export class PriorityMatrixComponent implements OnInit {
 
   protected save(event: SubmitEvent): void {
     event.preventDefault();
-    if (!this.loaded() || this.busy() || !this.changed() || !this.examplesValid()) return;
+    if (!this.loaded() || this.busy() || !this.supportsExamples() || !this.changed() || !this.examplesValid()) return;
     this.busy.set(true);
     this.saved.set(false);
     this.error.set('');
     this.api.savePriorityMatrix(this.model()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (matrix: PriorityMatrix): void => {
+      next: (matrix: PriorityMatrixResponse): void => {
         this.setSavedMatrix(matrix);
-        this.saved.set(true);
+        this.saved.set(this.supportsExamples());
         this.busy.set(false);
       },
       error: (error: unknown): void => {
@@ -84,7 +85,9 @@ export class PriorityMatrixComponent implements OnInit {
     });
   }
 
-  private setSavedMatrix(matrix: PriorityMatrix): void {
+  private setSavedMatrix(response: PriorityMatrixResponse): void {
+    this.supportsExamples.set(Array.isArray(response.examples));
+    const matrix: PriorityMatrix = { ...response, examples: this.supportsExamples() ? response.examples! : [] };
     this.matrixForm().reset(matrix);
     this.baseline.set(JSON.stringify(matrix));
   }

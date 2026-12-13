@@ -8,6 +8,8 @@ export interface PriorityMatrix {
   examples: ClassificationExample[];
 }
 
+export type PriorityMatrixResponse = Omit<PriorityMatrix, 'examples'> & { examples?: ClassificationExample[] };
+
 export interface ClassificationExample {
   scenario: string;
   impact: 'Individual' | 'Department' | 'Organization';

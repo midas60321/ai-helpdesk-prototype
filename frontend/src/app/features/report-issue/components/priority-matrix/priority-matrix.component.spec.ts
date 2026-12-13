@@ -7,6 +7,25 @@ import { TicketsApiService } from '../../services/tickets-api.service';
 import { PriorityMatrixComponent } from './priority-matrix.component';
 
 describe('Priority matrix editor', () => {
+  it('renders the nine cells when an older backend omits examples', async () => {
+    TestBed.configureTestingModule({
+      imports: [PriorityMatrixComponent],
+      providers: [
+        provideRouter([]),
+        { provide: TicketsApiService, useValue: { getPriorityMatrix: () => of({
+          priorities: ['Low', 'Low', 'Medium', 'Medium', 'Medium', 'High', 'Medium', 'High', 'Critical'],
+          autoApprovePhysicalIncidents: true,
+        }) } },
+      ],
+    });
+    const fixture: ComponentFixture<PriorityMatrixComponent> = TestBed.createComponent(PriorityMatrixComponent);
+    await fixture.whenStable();
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.querySelectorAll('select')).toHaveLength(9);
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain('Restart the backend');
+    expect(element.querySelector('button[type="submit"]')).toBeNull();
+  });
+
   it('saves an edited cell, physical incident approval setting and new example', async () => {
     const initial: PriorityMatrix = {
       priorities: ['Low', 'Low', 'Medium', 'Medium', 'Medium', 'High', 'Medium', 'High', 'Critical'],

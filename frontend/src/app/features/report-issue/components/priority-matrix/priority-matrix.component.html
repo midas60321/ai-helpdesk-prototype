@@ -9,8 +9,12 @@
   @if (!loaded() && !busy()) { <button mat-stroked-button type="button" (click)="load()">Retry</button> }
 
   @if (loaded()) {
+    @if (!supportsExamples()) {
+      <p role="alert">This backend version cannot edit classification examples. Restart the backend from the updated project, then retry.</p>
+      <button mat-stroked-button type="button" [disabled]="busy()" (click)="load()">Retry</button>
+    }
     <form (submit)="save($event)">
-      <fieldset [disabled]="busy()">
+      <fieldset [disabled]="busy() || !supportsExamples()">
         <legend>Priority by business impact and urgency</legend>
         <div class="matrix">
           <table>
@@ -37,11 +41,12 @@
           </table>
         </div>
       </fieldset>
-      <fieldset [disabled]="busy()">
+      <fieldset [disabled]="busy() || !supportsExamples()">
         <legend>Physical incidents</legend>
         <p>Recognized physical injury, fire or physical damage has Critical priority.</p>
         <label><input type="checkbox" [formField]="matrixForm.autoApprovePhysicalIncidents"> Automatically create a simulated ticket</label>
       </fieldset>
+      @if (supportsExamples()) {
       <fieldset [disabled]="busy()">
         <legend>Classification examples</legend>
         <p>Cloudflare uses these examples to estimate impact and urgency. Use fictional scenarios and keep personal information out of the examples.</p>
@@ -68,6 +73,7 @@
         <button mat-stroked-button type="button" [disabled]="examples().length >= 10" (click)="addExample()">Add example</button>
       </fieldset>
       <button mat-flat-button type="submit" [disabled]="busy() || !changed() || !examplesValid()">{{ busy() ? 'Saving…' : 'Save changes' }}</button>
+      }
     </form>
   }
 </main>

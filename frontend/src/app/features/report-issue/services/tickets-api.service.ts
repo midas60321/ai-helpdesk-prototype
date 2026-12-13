@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient, HttpResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { ApiHealth, CreateTicketRequest, PriorityMatrix, Ticket, TicketDetail, TicketPage } from '../models/ticket.model';
+import { ApiHealth, CreateTicketRequest, PriorityMatrix, PriorityMatrixResponse, Ticket, TicketDetail, TicketPage } from '../models/ticket.model';
 
 @Injectable({ providedIn: 'root' })
 export class TicketsApiService {
@@ -9,8 +9,8 @@ export class TicketsApiService {
   private readonly apiUrl = 'http://127.0.0.1:5099/api/tickets';
   private readonly matrixUrl: string = 'http://127.0.0.1:5099/api/priority-matrix';
 
-  getPriorityMatrix(): Observable<PriorityMatrix> { return this.http.get<PriorityMatrix>(this.matrixUrl); }
-  savePriorityMatrix(matrix: PriorityMatrix): Observable<PriorityMatrix> { return this.http.put<PriorityMatrix>(this.matrixUrl, matrix); }
+  getPriorityMatrix(): Observable<PriorityMatrixResponse> { return this.http.get<PriorityMatrixResponse>(this.matrixUrl); }
+  savePriorityMatrix(matrix: PriorityMatrix): Observable<PriorityMatrixResponse> { return this.http.put<PriorityMatrixResponse>(this.matrixUrl, matrix); }
   list(): Observable<TicketPage> { return this.http.get<TicketPage>(`${this.apiUrl}?pageSize=100`); }
   health(): Observable<ApiHealth> { return this.http.get<ApiHealth>('http://127.0.0.1:5099/api/health'); }
   detail(id: string): Observable<TicketDetail> { return this.http.get<TicketDetail>(`${this.apiUrl}/${encodeURIComponent(id)}`); }
