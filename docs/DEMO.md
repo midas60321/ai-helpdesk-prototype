@@ -48,7 +48,7 @@ The simulator returns a deterministic ID based on the local ticket ID, so retrie
 
 Known email, Hungarian phone, credential assignment, bearer token, API key and long-identifier patterns are masked before external analysis. Detection is heuristic and can miss unusual secrets or over-mask benign identifiers. Use fictional data only. AI output is untrusted; the model has no tools and cannot itself perform external actions. Backend business rules control creation.
 
-Structured application logs include request correlation, provider/model, response duration, tokens when reported, HTTP status, failure type, timeout/fallback and ticket status across the relevant events. Some workflow messages identify the provider rather than the concrete model; the adapter records the model ID. Raw prompts, response bodies, reporter email and API keys are not application log properties.
+Structured application logs include request correlation, provider/model, response duration, tokens when reported, HTTP status, failure type, timeout/fallback and ticket status across the relevant events. The adapter records the model ID. Raw prompts, response bodies, reporter email and API keys are not application log properties. Serilog writes to the console and repository-root `logs/helpdesk-YYYYMMDD.log`, rolling daily or at 10 MiB and retaining up to 14 files.
 
 There is no login or authorization; bind to loopback. Local reports are not encrypted at rest. The demo does not implement production migrations, rate limiting, background jobs or multi-instance coordination. Client cancellation or a crash during processing can leave a Processing record requiring investigation.
 
@@ -74,6 +74,8 @@ The priority matrix checkpoint used .NET SDK 10.0.405. The Release build and all
 The classification examples checkpoint passed 53 backend tests, 6 frontend tests and the Angular production build. The editor test added and saved a fictional scenario. Backend checks confirmed that examples are included in the Cloudflare request with a simulated HTTP handler, that custom examples replace the seeded examples in the prompt, and that matrix priority still comes from impact and urgency. No live Cloudflare request was made for this checkpoint.
 
 A version mismatch check reproduced the old API response without an examples field. The editor now renders the nine cells in read-only mode with a restart and retry message for that response. The updated API returned five default examples and saved and reloaded a sixth in an isolated database. All 7 frontend tests and the production build passed.
+
+The logging and operations checkpoint passed 53 backend tests in Release. The API was started from its project folder with an isolated SQLite database in Mock mode. A fictional ticket remained Created with notification Failed before Mailpit started. After Mailpit v1.35.1 started, a second fictional ticket returned Created and Sent, and the message was confirmed in the Mailpit inbox. The repository-root log contained the ticket identifiers and notification outcomes. A check for the test email address and report body found neither in the log. File rotation and retention were configured and were not exercised in this smoke check.
 
 Demonstrate a printer issue, a department outage, an anomaly requiring a manual decision, exact duplicate submission and an upstream failure. Free-model latency and availability vary. Browser click-through is not covered by the reducer unit tests.
 

@@ -4,6 +4,8 @@ Angular 21 + .NET 10 local helpdesk demo with EF Core/SQLite, Cloudflare Workers
 
 ## Setup
 
+[Operating guide](docs/USER-GUIDE.md) · [Customer specification](docs/CUSTOMER-SPECIFICATION.md)
+
 Follow the [fresh Windows setup guide](docs/CLOUDFLARE.md) for tool installation, cloning, credential configuration and first run.
 
 Copy `backend/Eatrend.Helpdesk.Api/cloudflare.Local.example.json` to `cloudflare.Local.json` in the same folder and fill in your Workers AI token and account ID. The local file is ignored by Git. Environment variables `Cloudflare__ApiKey`, `Cloudflare__AccountId`, `Cloudflare__Model` override it. Never put secrets in frontend files or committed configuration.

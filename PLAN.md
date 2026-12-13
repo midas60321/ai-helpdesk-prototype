@@ -13,7 +13,7 @@
 | AI | Cloudflare Workers AI adapter + deterministic Mock AI provider |
 | TOPdesk | Simulated REST API adapter |
 | E-mail | MailKit + Mailpit |
-| Logging | Serilog console sink through `ILogger<T>` |
+| Logging | Serilog console and rolling repository-root file sinks through `ILogger<T>` |
 | Testing | xUnit |
 | Documentation | Markdown |
 

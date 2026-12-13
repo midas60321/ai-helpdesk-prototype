@@ -10,12 +10,16 @@ WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddJsonFile("cloudflare.Local.json", optional: true, reloadOnChange: false);
 builder.Configuration.AddEnvironmentVariables();
 
+string logPath = GetLogPath(builder.Environment.ContentRootPath);
 builder.Host.UseSerilog((_, _, logger) => logger
     .MinimumLevel.Information()
     .MinimumLevel.Override("Microsoft", LogEventLevel.Error)
     .MinimumLevel.Override("Microsoft.Hosting.Lifetime", LogEventLevel.Information)
     .MinimumLevel.Override("System.Net.Http", LogEventLevel.Warning)
-    .WriteTo.Console(outputTemplate: "{Timestamp:HH:mm:ss} [{Level:u3}] {Message:lj}{NewLine}"));
+    .WriteTo.Console(outputTemplate: "{Timestamp:HH:mm:ss} [{Level:u3}] {Message:lj}{NewLine}")
+    .WriteTo.File(logPath, rollingInterval: RollingInterval.Day, fileSizeLimitBytes: 10 * 1024 * 1024,
+        rollOnFileSizeLimit: true, retainedFileCountLimit: 14, shared: true,
+        outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {SourceContext} {Message:lj}{NewLine}"));
 
 builder.Services.AddControllers().AddJsonOptions(options =>
     options.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
@@ -74,3 +78,15 @@ using (IServiceScope scope = app.Services.CreateScope())
         }
     }}
 app.Run();
+
+static string GetLogPath(string contentRoot)
+{
+    for (DirectoryInfo? directory = new(contentRoot); directory is not null; directory = directory.Parent)
+    {
+        if (File.Exists(Path.Combine(directory.FullName, "PLAN.md"))
+            && Directory.Exists(Path.Combine(directory.FullName, "frontend")))
+            return Path.Combine(directory.FullName, "logs", "helpdesk-.log");
+    }
+
+    return Path.Combine(contentRoot, "logs", "helpdesk-.log");
+}
