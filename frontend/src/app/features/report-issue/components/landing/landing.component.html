@@ -23,4 +23,10 @@
     <app-ticket-list />
   </section>
 </main>
-@if (formOpen()) { <app-report-form (closed)="closeForm()" /> }
+@defer (when formOpen()) {
+  @if (formOpen()) { <app-report-form (closed)="closeForm()" /> }
+} @loading (after 150ms) {
+  <p class="form-load-status" role="status">Loading the report form…</p>
+} @error {
+  <p class="form-load-status" role="alert">The report form could not be loaded. Reload the page and try again.</p>
+}
