@@ -7,6 +7,20 @@ namespace Eatrend.Helpdesk.Tests;
 
 public sealed class PriorityPolicyTests
 {
+    [Fact]
+    public void CustomExamplesGuideClassificationWithoutChangingMatrixPriority()
+    {
+        PriorityMatrix matrix = PriorityMatrix.Default with
+        {
+            Examples = [new("A spare laptop is available.", BusinessImpact.Individual, Urgency.Low)],
+        };
+        Assert.True(matrix.HasValidExamples());
+        Assert.Contains("A spare laptop is available.", matrix.BuildPrompt());
+        Assert.DoesNotContain("One printer is unavailable", matrix.BuildPrompt());
+        Assert.Equal(TicketPriority.Low, matrix.Recommend(BusinessImpact.Individual, Urgency.Low));
+        Assert.False((matrix with { Examples = [new(" ", BusinessImpact.Individual, Urgency.Low)] }).HasValidExamples());
+    }
+
     [Theory]
     [InlineData(BusinessImpact.Individual, Urgency.Low, TicketPriority.Low)]
     [InlineData(BusinessImpact.Individual, Urgency.High, TicketPriority.Medium)]

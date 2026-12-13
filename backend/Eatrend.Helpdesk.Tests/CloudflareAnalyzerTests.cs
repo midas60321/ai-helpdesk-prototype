@@ -23,6 +23,7 @@ public sealed class CloudflareAnalyzerTests
         Assert.Equal("api.cloudflare.com", handler.Url!.Host);
         Assert.EndsWith("/ai/v1/chat/completions", handler.Url.AbsolutePath);
         using JsonDocument body = JsonDocument.Parse(handler.Body);
+        Assert.Contains("One printer is unavailable", body.RootElement.GetProperty("messages")[0].GetProperty("content").GetString());
         Assert.False(body.RootElement.TryGetProperty("provider", out _));
         Assert.False(body.RootElement.TryGetProperty("include_reasoning", out _));
         Assert.False(body.RootElement.TryGetProperty("temperature", out _));

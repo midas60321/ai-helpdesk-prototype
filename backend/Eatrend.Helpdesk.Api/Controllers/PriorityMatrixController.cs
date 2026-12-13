@@ -12,10 +12,14 @@ public sealed class PriorityMatrixController(HelpdeskDbContext db) : ControllerB
     public Task<PriorityMatrix> Get(CancellationToken cancellationToken) => PriorityMatrix.LoadAsync(db, cancellationToken);
 
     [HttpPut]
-    [RequestSizeLimit(4096)]
+    [RequestSizeLimit(16384)]
     public async Task<ActionResult<PriorityMatrix>> Put(PriorityMatrix matrix, CancellationToken cancellationToken)
     {
         if (!matrix.IsValid()) return BadRequest(new ProblemDetails { Title = "Exactly nine valid priorities are required." });
+        if (!matrix.HasValidExamples()) return BadRequest(new ProblemDetails
+        {
+            Title = "Use up to ten examples with 1–200 characters, valid impact and urgency, and no credentials or embedded instructions.",
+        });
         await matrix.SaveAsync(db, cancellationToken);
         return Ok(matrix);
     }

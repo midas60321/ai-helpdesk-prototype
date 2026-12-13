@@ -28,6 +28,8 @@ Follow the [Windows setup guide](CLOUDFLARE.md) for credentials. Set the model w
 
 Open **Priority matrix** from the ticket list to edit the nine impact and urgency combinations and the automatic-creation setting for physical incidents. The API validates the full matrix and stores it in SQLite. New submissions use one snapshot for both the Cloudflare prompt and the backend decision. The defaults are Low/Low/Medium for Individual, Medium/Medium/High for Department, and Medium/High/Critical for Organization, in order of increasing urgency.
 
+Under **Classification examples**, add, edit or remove up to ten fictional scenarios. Set an impact and urgency for each, then save them with the matrix. Cloudflare sees these as illustrative data for new submissions. The backend still derives the priority from the matrix and applies the physical-incident rule locally.
+
 The matrix determines the stored priority. A different Cloudflare recommendation triggers manual review and appears in the reason. Recognized physical injury, fire or physical damage takes Critical priority through a local phrase-based rule. By default this creates a simulated ticket automatically. Turning the setting off requires manual approval. Credential and prompt-injection safeguards still require review. The rule only recognizes supported phrases and simple qualifiers.
 
 `analysisProvider=Cloudflare` means validated external analysis. `LocalFallback` means local preliminary analysis after failure. `Mock` means explicit local analysis. `PhysicalIncidentRule` identifies the local physical incident assessment.
@@ -68,6 +70,8 @@ Backend: `dotnet test backend/Eatrend.Helpdesk.Tests/Eatrend.Helpdesk.Tests.cspr
 On 2026-12-13, the backend built and passed 48 tests. The frontend passed 5 tests and produced a production build. Verification used .NET SDK 11.0.101 targeting .NET 10, Angular 21.2.27, Node 26.15.0 and npm 11.21.3. The backend health endpoint reported Cloudflare configured with fictional credentials. Live Workers AI authentication and inference await a test with an account token.
 
 The priority matrix checkpoint used .NET SDK 10.0.405. The Release build and all 52 backend tests passed. The frontend production build and 6 tests passed. The editor test verified saving an edited cell and the approval toggle. A separate local API instance in Mock mode returned the default matrix, saved and returned edited settings, rejected an incomplete matrix with HTTP 400, and applied the settings to fictional reports. The test received a simulated external ticket ID for an automatically approved fire report and a review status for an injury report with automatic creation switched off. Live Cloudflare inference and browser network pacing were not exercised in this checkpoint.
+
+The classification examples checkpoint passed 53 backend tests, 6 frontend tests and the Angular production build. The editor test added and saved a fictional scenario. Backend checks confirmed that examples are included in the Cloudflare request with a simulated HTTP handler, that custom examples replace the seeded examples in the prompt, and that matrix priority still comes from impact and urgency. No live Cloudflare request was made for this checkpoint.
 
 Demonstrate a printer issue, a department outage, an anomaly requiring a manual decision, exact duplicate submission and an upstream failure. Free-model latency and availability vary. Browser click-through is not covered by the reducer unit tests.
 

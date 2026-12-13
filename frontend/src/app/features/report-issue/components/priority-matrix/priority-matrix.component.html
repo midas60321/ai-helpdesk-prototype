@@ -4,7 +4,7 @@
   <p>Set the priority for each combination of business impact and urgency. Changes apply to new reports.</p>
 
   @if (error()) { <p role="alert">{{ error() }}</p> }
-  @if (saved() && !matrixForm().dirty()) { <p role="status">Priority matrix saved.</p> }
+  @if (saved() && !changed()) { <p role="status">Priority matrix saved.</p> }
   @if (busy() && !loaded()) { <p role="status">Loading priority matrix…</p> }
   @if (!loaded() && !busy()) { <button mat-stroked-button type="button" (click)="load()">Retry</button> }
 
@@ -42,7 +42,32 @@
         <p>Recognized physical injury, fire or physical damage has Critical priority.</p>
         <label><input type="checkbox" [formField]="matrixForm.autoApprovePhysicalIncidents"> Automatically create a simulated ticket</label>
       </fieldset>
-      <button mat-flat-button type="submit" [disabled]="busy() || !matrixForm().dirty()">{{ busy() ? 'Saving…' : 'Save changes' }}</button>
+      <fieldset [disabled]="busy()">
+        <legend>Classification examples</legend>
+        <p>Cloudflare uses these examples to estimate impact and urgency. Use fictional scenarios and keep personal information out of the examples.</p>
+        @for (example of examples(); track $index; let index = $index) {
+          <div class="example">
+            <label [attr.for]="'scenario-' + index">Scenario {{ index + 1 }}</label>
+            <input [id]="'scenario-' + index" type="text" [formField]="matrixForm.examples[index].scenario">
+            <div class="example-fields">
+              <label>Business impact
+                <select [formField]="matrixForm.examples[index].impact">
+                  @for (impact of impactLabels; track impact) { <option [value]="impact">{{ impact }}</option> }
+                </select>
+              </label>
+              <label>Urgency
+                <select [formField]="matrixForm.examples[index].urgency">
+                  @for (urgency of urgencyLabels; track urgency) { <option [value]="urgency">{{ urgency }}</option> }
+                </select>
+              </label>
+              <button mat-button type="button" [attr.aria-label]="'Remove example ' + (index + 1)" (click)="removeExample(index)">Remove</button>
+            </div>
+          </div>
+        }
+        @if (!examplesValid()) { <p role="alert">Enter a scenario of 1–200 characters for each example.</p> }
+        <button mat-stroked-button type="button" [disabled]="examples().length >= 10" (click)="addExample()">Add example</button>
+      </fieldset>
+      <button mat-flat-button type="submit" [disabled]="busy() || !changed() || !examplesValid()">{{ busy() ? 'Saving…' : 'Save changes' }}</button>
     </form>
   }
 </main>

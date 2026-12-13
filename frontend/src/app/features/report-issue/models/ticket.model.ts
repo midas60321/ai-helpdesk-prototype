@@ -5,6 +5,13 @@ export type TicketAnalysisProvider = 'Unknown' | 'Mock' | 'LegacyExternal' | 'Cl
 export interface PriorityMatrix {
   priorities: TicketPriority[];
   autoApprovePhysicalIncidents: boolean;
+  examples: ClassificationExample[];
+}
+
+export interface ClassificationExample {
+  scenario: string;
+  impact: 'Individual' | 'Department' | 'Organization';
+  urgency: 'Low' | 'Medium' | 'High';
 }
 
 export interface Ticket {
