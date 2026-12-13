@@ -12,7 +12,15 @@
 </div>
 <div class="ticket-grid" [class.list-view]="listView()">
   @for (ticket of page(); track ticket.id) {
-    <mat-card class="ticket-card"><div class="ticket-meta"><span class="priority-badge" [class]="ticket.priority?.toLowerCase() || 'unknown'">{{ ticket.priority ? priorityLabel[ticket.priority] : 'ELLENŐRZÉS' }}</span><span class="ticket-id">{{ ticket.externalTicketId || ticket.id.slice(0, 8) }}</span></div><h3>{{ ticket.title }}</h3><p class="category">{{ ticket.category || 'Besorolásra vár' }}</p><p class="summary">{{ ticket.summary }}</p><p class="assessment">Hatás: {{ ticket.businessImpact || '—' }} · Sürgősség: {{ ticket.urgency || '—' }}</p><p class="solution">{{ ticket.suggestedSolution }}</p><p class="reason">{{ ticket.priorityReason }}</p><p class="status" [class.processing]="ticket.status !== 'Created'"><span class="status-dot"></span>{{ ticket.requiresHumanReview ? 'Emberi ellenőrzés szükséges' : 'Hibajegy létrehozva' }}</p></mat-card>
+    <a class="ticket-card-link" [routerLink]="['/tickets', ticket.id]" [attr.aria-label]="ticket.title + ' részletei'">
+    <mat-card class="ticket-card">
+      <div class="ticket-meta"><span class="priority-badge" [class]="ticket.priority?.toLowerCase() || 'unknown'">{{ ticket.priority ? priorityLabel[ticket.priority] : 'ELLENŐRZÉS' }}</span><span class="ticket-id">{{ ticket.externalTicketId || ticket.id.slice(0, 8) }}</span></div>
+      <h3>{{ ticket.title }}</h3>
+      <p class="category">{{ ticket.category ? categoryLabel[ticket.category] : 'Besorolásra vár' }}</p>
+      <p class="summary">{{ ticket.summary || 'Az értékelés folyamatban van.' }}</p>
+      <div class="card-footer"><span class="status" [class.processing]="ticket.status !== 'Created'"><span class="status-dot"></span>{{ ticket.status === 'Closed' ? 'Lezárva' : ticket.requiresHumanReview ? 'Emberi ellenőrzés' : 'Létrehozva' }}</span><span class="details-link">Részletek →</span></div>
+    </mat-card>
+    </a>
   } @empty { <p class="empty-state">Nincs a szűrésnek megfelelő hibajegy.</p> }
 </div>
 <mat-paginator [length]="filtered().length" [pageSize]="12" [pageSizeOptions]="[12]" [pageIndex]="pageIndex()" [hidePageSize]="true" aria-label="Hibajegyek lapozása" (page)="setPage($event)" />

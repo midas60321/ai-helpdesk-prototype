@@ -7,5 +7,8 @@ import { TicketsEffects } from './+state/tickets.effects';
 export const REPORT_ISSUE_ROUTES: Routes = [{
   path: '',
   providers: [provideState(ticketsFeature), provideEffects(TicketsEffects)],
-  loadComponent: () => import('./components/landing/landing.component').then((component) => component.LandingComponent),
+  children: [
+    { path: '', pathMatch: 'full', loadComponent: () => import('./components/landing/landing.component').then((component) => component.LandingComponent) },
+    { path: 'tickets/:id', loadComponent: () => import('./components/ticket-details/ticket-details.component').then((component) => component.TicketDetailsComponent) },
+  ],
 }];

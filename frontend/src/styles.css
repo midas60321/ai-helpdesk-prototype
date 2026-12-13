@@ -26,4 +26,10 @@ button, input, textarea, select, .mat-mdc-form-field { font-family: Arial, 'Sego
 .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; } .dialog-actions button { min-height: 44px; border-radius: 9px; }
 .form-section-title { margin: 18px 0 12px; padding-bottom: 8px; border-bottom: 1px solid #e1e9f2; color: #233149; font-size: 15px; font-weight: 700; }
 .dialog-card textarea { resize: none; }
+.dialog-actions mat-spinner { display: inline-block; vertical-align: middle; margin-right: 8px; --mdc-circular-progress-active-indicator-color: white; }
+.submit-error { padding: 12px 14px; border-radius: 9px; background: #fff0f0; color: #a62028; }
+.submit-outcome { margin-top: 12px; padding: 16px; border: 1px solid #f1d8a2; border-radius: 10px; background: #fff8e9; color: #6f4a0a; }
+.submit-outcome.duplicate { border-color: #b7cff8; background: #eef4ff; color: #234b8c; }
+.submit-outcome p { margin: 8px 0; line-height: 1.45; }
+.submit-outcome a { margin-top: 6px; }
 @media (max-width: 560px) { .dialog-card { padding: 20px; } .form-grid { grid-template-columns: 1fr; } }

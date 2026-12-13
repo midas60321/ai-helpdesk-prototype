@@ -6,6 +6,34 @@
     <div class="form-section-title">Hiba</div>
     <mat-form-field appearance="outline" class="description"><mat-label>Hiba megnevezése</mat-label><input matInput [formField]="ticketForm.title" />@if (ticketForm.title().touched() && ticketForm.title().invalid()) { <mat-error>Kötelező mező</mat-error> }</mat-form-field>
     <mat-form-field appearance="outline" class="description"><mat-label>Részletes leírás</mat-label><textarea matInput [formField]="ticketForm.description" rows="5" placeholder="Mi történt, és mióta áll fenn a probléma?"></textarea>@if (ticketForm.description().touched() && ticketForm.description().invalid()) { <mat-error>Kötelező mező</mat-error> }</mat-form-field>
-    <div class="dialog-actions"><button mat-stroked-button type="button" (click)="close()">Mégse</button><button mat-flat-button type="button" [disabled]="ticketForm().invalid()" (click)="submit()">Beküldés</button></div>
+    @if (submitError()) { <p class="submit-error" role="alert">{{ submitError() }}</p> }
+    @if (submitResult(); as result) {
+      <div class="submit-outcome" role="status" aria-live="polite">
+        @if (result.externalTicketId) {
+          <strong>TOPdesk-jegy létrehozva</strong><p>Külső azonosító: {{ result.externalTicketId }}</p>
+        } @else if (result.status === 'Rejected') {
+          <strong>A bejelentést elutasítottad.</strong><p>TOPdesk-jegy nem készült.</p>
+        } @else {
+          <strong>{{ ['OpenRouter', 'Cloudflare'].includes(result.analysisProvider) ? 'AI-értékelés elkészült – jóváhagyásra vár' : 'Helyi értékelés készült – jóváhagyásra vár' }}</strong>
+        }
+        @if (submitDuplicate()) { <p>Ez a bejelentés már létezik. A meglévő jegyet mutatjuk.</p> }
+        @if (result.analysisProvider === 'LocalFallback') { <p>Az AI-feldolgozás nem sikerült; az alábbi eredmény helyi becslés.</p> }
+        <p><strong>Összefoglaló:</strong> {{ result.summary }}</p>
+        <p><strong>Kategória:</strong> {{ categoryLabels[result.category || 'Other'] || result.category }} · <strong>Prioritás:</strong> {{ priorityLabels[result.priority || ''] || result.priority }}</p>
+        <p><strong>Javasolt megoldás:</strong> {{ result.suggestedSolution }}</p>
+        <p><strong>Indoklás / anomáliák:</strong> {{ result.priorityReason }}</p>
+        @if (mutationError()) { <p class="submit-error" role="alert">{{ mutationError() }} Az értékelés megmaradt; újrapróbálhatod a jóváhagyást.</p> }
+        @if (result.status === 'NeedsHumanReview') {
+          <p>Automatikus létrehozás helyett ellenőrzés szükséges: bizonytalan besorolás, prioritáseltérés, érzékeny adat vagy feldolgozási hiba.</p>
+          <div class="dialog-actions">
+            <button mat-flat-button type="button" [disabled]="mutating()" (click)="approve(result.id)">{{ mutationError() ? 'Jóváhagyás újrapróbálása' : 'Jóváhagyás és jegy létrehozása' }}</button>
+            <button mat-stroked-button type="button" [disabled]="mutating()" (click)="reject(result.id)">Elutasítás</button>
+          </div>
+        }
+        @if (mutating()) { <p><mat-spinner diameter="20" /> Művelet folyamatban…</p> }
+        <a mat-stroked-button [routerLink]="['/tickets', result.id]">Hibajegy részletei →</a>
+      </div>
+    }
+    <div class="dialog-actions"><button mat-stroked-button type="button" [disabled]="submitting() || mutating()" (click)="close()">{{ submitResult() ? 'Bezárás' : 'Mégse' }}</button>@if (!submitResult()) { <button mat-flat-button type="button" [disabled]="ticketForm().invalid() || submitting()" (click)="submit()">@if (submitting()) { <mat-spinner diameter="20" aria-label="Feldolgozás folyamatban" /> Feldolgozás... } @else { Beküldés }</button> }</div>
   </mat-card>
 </div>

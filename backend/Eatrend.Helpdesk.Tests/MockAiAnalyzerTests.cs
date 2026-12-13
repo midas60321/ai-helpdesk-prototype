@@ -11,6 +11,7 @@ public sealed class MockAiAnalyzerTests
     [InlineData("A teljes pénzügyi osztály hálózata leállt.", TicketCategory.Network, TicketPriority.High)]
     [InlineData("Adathalász e-mailt kaptam.", TicketCategory.ItSecurity, TicketPriority.Low)]
     [InlineData("Elfelejtettem a jelszavamat.", TicketCategory.AccessManagement, TicketPriority.Low)]
+    [InlineData("Nem jó a net. Nincs internet.", TicketCategory.Network, TicketPriority.Medium)]
     public async Task RequiredExamplesReturnExpectedClassification(string title, TicketCategory category, TicketPriority priority)
     {
         MockAiAnalyzer analyzer = new();

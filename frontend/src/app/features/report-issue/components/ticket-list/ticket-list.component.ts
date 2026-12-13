@@ -6,6 +6,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { Store } from '@ngrx/store';
+import { RouterLink } from '@angular/router';
 import { TicketPriority } from '../../models/ticket.model';
 import { setPage, setPriority, setSearch } from '../../+state/tickets.actions';
 import { ticketsFeature } from '../../+state/tickets.reducer';
@@ -13,7 +14,7 @@ import { selectFilteredTickets, selectPageTickets, selectTicketStats } from '../
 
 @Component({
   selector: 'app-ticket-list',
-  imports: [FormsModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatPaginatorModule],
+  imports: [FormsModule, RouterLink, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatPaginatorModule],
   templateUrl: './ticket-list.component.html',
   styleUrl: './ticket-list.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -29,6 +30,9 @@ export class TicketListComponent {
   protected readonly error = this.store.selectSignal(ticketsFeature.selectError);
   protected readonly listView = signal<boolean>(false);
   protected readonly priorityLabel: Record<TicketPriority, string> = { High: 'MAGAS', Critical: 'KRITIKUS', Medium: 'KÖZEPES', Low: 'ALACSONY' };
+  protected readonly categoryLabel: Record<string, string> = { Other: 'Egyéb', Network: 'Hálózat', Hardware: 'Hardver', AccessManagement: 'Jogosultságkezelés', ItSecurity: 'IT-biztonság', Software: 'Szoftver' };
+  protected readonly impactLabel: Record<string, string> = { Individual: 'egyéni', Department: 'osztályszintű', Organization: 'vállalati' };
+  protected readonly urgencyLabel: Record<string, string> = { Low: 'alacsony', Medium: 'közepes', High: 'magas' };
 
   protected setSearch(value: string): void { this.store.dispatch(setSearch({ search: value })); }
   protected setPriority(value: TicketPriority | 'ALL'): void { this.store.dispatch(setPriority({ priority: value })); }

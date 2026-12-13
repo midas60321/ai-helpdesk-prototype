@@ -13,7 +13,7 @@ export const selectFilteredTickets = createSelector(ticketsFeature.selectTickets
 export const selectPageTickets = createSelector(selectFilteredTickets, ticketsFeature.selectPageIndex, (tickets: Ticket[], pageIndex: number): Ticket[] => tickets.slice(pageIndex * 12, pageIndex * 12 + 12));
 export const selectTicketStats = createSelector(ticketsFeature.selectTickets, (tickets: Ticket[]) => ({
   total: tickets.length,
-  processing: tickets.filter((ticket: Ticket): boolean => ticket.status === 'Processing').length,
+  processing: tickets.filter((ticket: Ticket): boolean => ticket.status === 'Processing' || ticket.status === 'NeedsHumanReview').length,
   high: tickets.filter((ticket: Ticket): boolean => ticket.priority === 'High' || ticket.priority === 'Critical').length,
   created: tickets.filter((ticket: Ticket): boolean => ticket.status === 'Created').length,
 }));

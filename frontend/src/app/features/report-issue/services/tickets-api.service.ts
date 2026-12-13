@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { CreateTicketRequest, Ticket, TicketPage } from '../models/ticket.model';
+import { ApiHealth, CreateTicketRequest, Ticket, TicketDetail, TicketPage } from '../models/ticket.model';
 
 @Injectable({ providedIn: 'root' })
 export class TicketsApiService {
@@ -9,5 +9,11 @@ export class TicketsApiService {
   private readonly apiUrl = 'http://127.0.0.1:5099/api/tickets';
 
   list(): Observable<TicketPage> { return this.http.get<TicketPage>(`${this.apiUrl}?pageSize=100`); }
-  create(request: CreateTicketRequest): Observable<Ticket> { return this.http.post<Ticket>(this.apiUrl, request); }
+  health(): Observable<ApiHealth> { return this.http.get<ApiHealth>('http://127.0.0.1:5099/api/health'); }
+  detail(id: string): Observable<TicketDetail> { return this.http.get<TicketDetail>(`${this.apiUrl}/${encodeURIComponent(id)}`); }
+  create(request: CreateTicketRequest): Observable<HttpResponse<Ticket>> { return this.http.post<Ticket>(this.apiUrl, request, { observe: 'response' }); }
+  close(id: string): Observable<TicketDetail> { return this.http.post<TicketDetail>(`${this.apiUrl}/${encodeURIComponent(id)}/close`, {}); }
+  approve(id: string): Observable<TicketDetail> { return this.http.post<TicketDetail>(`${this.apiUrl}/${encodeURIComponent(id)}/approve`, {}); }
+  reject(id: string): Observable<TicketDetail> { return this.http.post<TicketDetail>(`${this.apiUrl}/${encodeURIComponent(id)}/reject`, {}); }
+  delete(id: string): Observable<void> { return this.http.delete<void>(`${this.apiUrl}/${encodeURIComponent(id)}`); }
 }

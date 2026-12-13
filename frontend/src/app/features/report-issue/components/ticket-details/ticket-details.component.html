@@ -1,0 +1,26 @@
+<main class="detail-shell">
+  <header class="topbar"><div class="topbar-inner"><span class="brand-mark" aria-hidden="true">✦</span><div><strong>EATREND <span>AI Helpdesk</span></strong><small>Hibajegy részletei</small></div><a mat-stroked-button routerLink="/">← Vissza a listához</a></div></header>
+  <div class="detail-content">
+    <a class="back-link" routerLink="/">← Hibajegyek</a>
+    @if (loading()) { <div class="loading" role="status"><mat-spinner diameter="38" /><span>Részletek betöltése…</span></div> }
+    @if (error()) { <mat-card class="error-card" role="alert"><h2>Nem sikerült betölteni a hibajegyet</h2><p>{{ error() }}</p><a mat-flat-button routerLink="/">Vissza a listához</a></mat-card> }
+    @if (ticket(); as item) {
+      <div class="page-heading"><div><span class="eyebrow">{{ item.externalTicketId || item.id }}</span><h1>{{ item.title }}</h1><p>Beérkezett: {{ item.createdAt | date:'yyyy. MM. dd. HH:mm' }}</p></div><span class="priority-badge" [class]="item.priority?.toLowerCase() || 'unknown'">{{ item.priority ? priorityLabel[item.priority] : 'Besorolásra vár' }}</span></div>
+      <div class="ticket-actions">@if (item.status === 'NeedsHumanReview') { <button mat-flat-button type="button" [disabled]="mutating()" (click)="approve(item.id)">Javaslat jóváhagyása</button><button mat-stroked-button type="button" class="delete-button" [disabled]="mutating()" (click)="reject(item.id)">Elutasítás</button> } @else { <button mat-flat-button type="button" [disabled]="mutating() || item.status === 'Closed' || item.status === 'Processing' || item.status === 'Rejected'" (click)="close(item.id)">Jegy lezárása</button> }<button mat-stroked-button type="button" class="delete-button" [disabled]="mutating() || item.status === 'Processing'" (click)="delete(item.id)">Jegy törlése</button></div>
+      @if (mutationError()) { <p class="action-error" role="alert">{{ mutationError() }}</p> }
+      <mat-card><h2>E-mail-értesítés</h2><p>{{ item.notificationStatus === "Sent" ? "SMTP-nek átadva (helyi Mailpit)" : item.notificationStatus === "Failed" ? "A levélküldés sikertelen" : item.notificationStatus === "Skipped" ? "Kihagyva: SMTP nincs beállítva" : "Még nincs elküldve" }}</p>@if (item.notificationUpdatedAt) { <p>{{ item.notificationUpdatedAt | date:"yyyy. MM. dd. HH:mm" }}</p> }</mat-card><div class="detail-grid">
+        <div class="main-column">
+          <mat-card class="summary-card"><span class="section-label">Rövid válasz</span><h2>{{ item.summary || 'Az automatikus értékelés még nem elérhető.' }}</h2><p>{{ item.status === 'Closed' ? 'A hibajegy lezárva.' : item.status === 'Rejected' ? 'A bejelentést elutasították.' : item.requiresHumanReview ? 'Az esetet IT-munkatársnak kell ellenőriznie.' : 'A hibajegy létrejött a szimulált TOPdesk rendszerben.' }}</p></mat-card>
+          <mat-card><h2>Bejelentett hiba</h2><h3>{{ item.title }}</h3><p class="description">{{ item.description }}</p></mat-card>
+          <mat-card><h2>Javasolt megoldás</h2><p>{{ item.suggestedSolution || 'A megoldási javaslat emberi ellenőrzés után készül el.' }}</p></mat-card>
+          <mat-card><h2>Prioritás indoklása</h2><p>{{ item.priorityReason || 'A prioritás megállapítása emberi ellenőrzésre vár.' }}</p></mat-card>
+        </div>
+        <div class="side-column">
+          <mat-card class="status-card"><h2>Feldolgozás</h2><div class="status-line"><span class="status-dot" [class.review]="item.requiresHumanReview && item.status !== 'Closed'"></span><strong>{{ item.status === 'Closed' ? 'Lezárva' : item.requiresHumanReview ? 'Emberi ellenőrzés szükséges' : 'Hibajegy létrehozva' }}</strong></div><dl><div><dt>Külső jegy</dt><dd>{{ item.externalTicketId || 'Még nincs' }}</dd></div><div><dt>Utoljára frissítve</dt><dd>{{ item.updatedAt | date:'yyyy. MM. dd. HH:mm' }}</dd></div></dl></mat-card>
+          <mat-card><h2>AI-értékelés</h2><dl><div><dt>Kiértékelő</dt><dd>{{ providerLabel[item.analysisProvider] }}</dd></div><div><dt>Kategória</dt><dd>{{ item.category ? categoryLabel[item.category] : 'Nem ismert' }}</dd></div><div><dt>Prioritás</dt><dd>{{ item.priority ? priorityLabel[item.priority] : 'Nem ismert' }}</dd></div><div><dt>Üzleti hatás</dt><dd>{{ item.businessImpact ? impactLabel[item.businessImpact] : 'Nem ismert' }}</dd></div><div><dt>Sürgősség</dt><dd>{{ item.urgency ? urgencyLabel[item.urgency] : 'Nem ismert' }}</dd></div></dl></mat-card>
+          <mat-card><h2>Bejelentő adatai</h2><dl><div><dt>Név</dt><dd>{{ item.reporterName }}</dd></div><div><dt>E-mail</dt><dd>{{ item.reporterEmail }}</dd></div><div><dt>Telephely</dt><dd>{{ item.location }}</dd></div></dl><p class="privacy-note">A teljes adat csak a helyi bemutató felületén látható; az AI és a napló nem kapja meg.</p></mat-card>
+        </div>
+      </div>
+    }
+  </div>
+</main>

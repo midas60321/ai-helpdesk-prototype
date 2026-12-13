@@ -4,10 +4,15 @@ public enum TicketCategory { Other, Network, Hardware, AccessManagement, ItSecur
 public enum TicketPriority { Low = 1, Medium = 2, High = 3, Critical = 4 }
 public enum BusinessImpact { Individual, Department, Organization }
 public enum Urgency { Low, Medium, High }
-public enum TicketStatus { Processing, Created, NeedsHumanReview, Failed }
+public enum TicketStatus { Processing, Created, NeedsHumanReview, Failed, Closed, Rejected }
+public enum TicketAnalysisProvider { Unknown, Mock, OpenRouter, LocalFallback, Cloudflare }
+
+public enum NotificationStatus { NotSent, Sent, Failed, Skipped }
 
 public sealed class Ticket
 {
+    public NotificationStatus NotificationStatus { get; set; }
+    public DateTimeOffset? NotificationUpdatedAt { get; set; }
     public Guid Id { get; set; } = Guid.NewGuid();
     public string ReporterName { get; set; } = string.Empty;
     public string ReporterEmail { get; set; } = string.Empty;
@@ -23,6 +28,7 @@ public sealed class Ticket
     public string? PriorityReason { get; set; }
     public bool RequiresHumanReview { get; set; }
     public TicketStatus Status { get; set; } = TicketStatus.Processing;
+    public TicketAnalysisProvider AnalysisProvider { get; set; } = TicketAnalysisProvider.Unknown;
     public string? ExternalTicketId { get; set; }
     public string IdempotencyKey { get; set; } = string.Empty;
     public string ContentHash { get; set; } = string.Empty;

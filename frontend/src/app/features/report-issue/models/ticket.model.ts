@@ -1,12 +1,17 @@
 export type TicketPriority = 'Low' | 'Medium' | 'High' | 'Critical';
-export type TicketStatus = 'Created' | 'Processing' | 'NeedsHumanReview' | 'Failed';
+export type TicketStatus = 'Created' | 'Processing' | 'NeedsHumanReview' | 'Failed' | 'Closed' | 'Rejected';
+export type TicketAnalysisProvider = 'Unknown' | 'Mock' | 'OpenRouter' | 'Cloudflare' | 'LocalFallback';
 
 export interface Ticket {
+  createdAt?: string;
+  notificationStatus?: "NotSent" | "Sent" | "Failed" | "Skipped";
+  notificationUpdatedAt?: string;
   id: string;
   title: string;
   category: string | null;
   priority: TicketPriority | null;
   status: TicketStatus;
+  analysisProvider: TicketAnalysisProvider;
   externalTicketId?: string;
   summary?: string;
   suggestedSolution?: string;
@@ -14,6 +19,15 @@ export interface Ticket {
   businessImpact?: string;
   urgency?: string;
   requiresHumanReview?: boolean;
+}
+
+export interface TicketDetail extends Ticket {
+  reporterName: string;
+  reporterEmail: string;
+  location: string;
+  description: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface CreateTicketRequest {
@@ -26,3 +40,4 @@ export interface CreateTicketRequest {
 }
 
 export interface TicketPage { items: Ticket[]; total: number; page: number; pageSize: number; }
+export interface ApiHealth { status: string; aiProvider: 'Mock' | 'OpenRouter' | 'Cloudflare'; aiConfigured: boolean; }

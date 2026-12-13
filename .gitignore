@@ -12,3 +12,14 @@
 **/.env.*
 !**/.env.example
 **/appsettings.Development.json
+
+**/appsettings.Local.json
+**/cloudflare.Local.json
+**/*.log
+**/*.pfx
+**/*.pem
+**/*.key
+**/secrets.json
+**/*.sqlite*
+**/backups/
+
