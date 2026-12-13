@@ -41,7 +41,7 @@ The browser communicates with the helpdesk API. The API makes the external AI re
 
 The model returns a category, proposed priority, business impact, urgency, summary, suggested resolution, priority rationale and human review flag. Categories are Hardware, Network, Software, Access Management, IT Security and Other. The backend validates the response schema, enum values and text lengths before use.
 
-Business impact measures the affected scope. Individual applies to a single user, Department applies to a team or department, and Organization applies to company-wide impact. Urgency measures how soon work is blocked or degraded and whether a workaround exists. Priority is a lookup in the saved matrix, with these defaults.
+Business impact measures the affected scope. Individual applies to a single user, Department applies to a team or department, and Organization applies to company-wide impact. Urgency measures how soon work is blocked or degraded and whether a workaround exists. The saved matrix provides reference priorities for Cloudflare and determines priority for local analysis, with these defaults.
 
 | Business impact | Low urgency | Medium urgency | High urgency |
 | --- | --- | --- | --- |
@@ -49,9 +49,9 @@ Business impact measures the affected scope. Individual applies to a single user
 | Department | Medium | Medium | High |
 | Organization | Medium | High | Critical |
 
-The editor can change each of the nine priority values and maintain up to ten classification examples. Each example consists of a fictional scenario, an impact and an urgency. New reports use the saved configuration, with the same snapshot used for the AI prompt and the final decision. Existing tickets retain the decisions recorded when they were processed.
+The editor can change each of the nine priority values and maintain up to ten classification examples. Each example consists of a fictional scenario, an impact and an urgency. New reports use the saved configuration, with the same snapshot used for the AI prompt and the recorded matrix recommendation. Existing tickets retain the decisions recorded when they were processed.
 
-The AI uses examples as guidance. The backend uses the impact and urgency to resolve the final priority. If the external AI's priority differs from that value, the backend records the difference and requests review. The Mock analyzer estimates impact and urgency using local keyword rules. Under the default matrix, a printer issue with an alternative is Low, and a department outage stopping work is High. A phishing report maps to IT Security and a forgotten password to Access Management.
+The AI uses examples and the matrix as guidance. The backend applies the validated Cloudflare priority and records both that choice and the matrix recommendation. The prompt asks Cloudflare for concrete reasons when the priorities differ. A priority difference alone allows automatic ticket creation. The Mock analyzer estimates impact and urgency using local keyword rules. Under the default matrix, a printer issue with an alternative is Low, and a department outage stopping work is High. A phishing report maps to IT Security and a forgotten password to Access Management.
 
 Recognized physical injury, fire or physical damage invokes a local Critical-priority rule. The rule checks supported phrases and simple qualifiers. The matrix editor exposes whether these cases create the simulated ticket automatically. This setting defaults to enabled. Credential findings and prompt injection still require review.
 
@@ -61,7 +61,7 @@ Recognized physical injury, fire or physical damage invokes a local Critical-pri
 | --- | --- |
 | Recognized prompt injection | The backend skips Cloudflare, produces a local assessment and requests review. |
 | Recognized credentials in report text | The backend masks matching material before any external analysis and requests review. |
-| AI asks for review, returns Other, or disagrees with matrix priority | The assessment stays visible and the ticket goes to review. |
+| AI asks for review or returns Other | The assessment stays visible and the ticket goes to review. |
 | AI timeout, upstream HTTP failure or invalid output | A local preliminary assessment is recorded and sent to review. The configured AI timeout defaults to 300 seconds. |
 | TOPdesk simulator times out, returns an HTTP error or sends an invalid response | The assessment remains available without a confirmed external ID. Review permits another attempt. The simulator derives the same reference from the same internal ID. |
 | SMTP fails after creation | Ticket creation stands. The notification outcome is stored as `Failed`. A separate email retry queue is outside the current scope. |

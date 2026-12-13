@@ -1,7 +1,7 @@
 <main class="settings">
   <a mat-button routerLink="/">Back to tickets</a>
   <h1>Priority matrix</h1>
-  <p>Set the priority for each combination of business impact and urgency. Changes apply to new reports.</p>
+  <p>Set the reference priority for each combination of business impact and urgency. Cloudflare may choose a different priority and explain why. Changes apply to new reports.</p>
 
   @if (error()) { <p role="alert">{{ error() }}</p> }
   @if (saved() && !changed()) { <p role="status">Priority matrix saved.</p> }

@@ -77,14 +77,17 @@ public sealed class TicketWorkflow(HelpdeskDbContext db, IAiAnalyzer analyzer, M
             ticket.AiSummary = assessment.Summary;
             ticket.SuggestedSolution = assessment.SuggestedSolution;
             TicketPriority rulePriority = physicalIncident ? TicketPriority.Critical : matrix.Recommend(assessment.BusinessImpact, assessment.Urgency);
-            ticket.Priority = rulePriority;
-            bool discrepancy = remote is not null && !physicalIncident && assessment.Priority != rulePriority;
-            ticket.PriorityReason = discrepancy
-                ? $"{assessment.PriorityReason} Az AI javaslata {assessment.Priority}; a mátrix szerinti {rulePriority} prioritás érvényes. Emberi ellenőrzés szükséges."
+            bool useAiPriority = ticket.AnalysisProvider == TicketAnalysisProvider.Cloudflare;
+            ticket.Priority = useAiPriority ? assessment.Priority : rulePriority;
+            ticket.PriorityReason = useAiPriority
+                ? $"{assessment.PriorityReason} AI priority: {assessment.Priority}. Matrix recommendation: {rulePriority}."
                 : assessment.PriorityReason;
+            if (useAiPriority && assessment.Priority != rulePriority)
+                logger.LogInformation("AI priority differs from matrix TicketId={TicketId} AiPriority={AiPriority} MatrixPriority={MatrixPriority}",
+                    ticket.Id, assessment.Priority, rulePriority);
             if (containsCredential)
                 ticket.PriorityReason += " Maszkolt azonosító vagy hitelesítési adat szerepel a bejelentésben; emberi ellenőrzés szükséges.";
-            ticket.RequiresHumanReview = containsCredential || discrepancy || assessment.RequiresHumanReview || assessment.Category == TicketCategory.Other;
+            ticket.RequiresHumanReview = containsCredential || assessment.RequiresHumanReview || assessment.Category == TicketCategory.Other;
             ticket.Status = ticket.RequiresHumanReview ? TicketStatus.NeedsHumanReview : TicketStatus.Created;
             if (!ticket.RequiresHumanReview)
                 ticket.ExternalTicketId = await topdesk.CreateAsync(ticket.Id, InputSafety.ForAi(assessment.Summary), cancellationToken);

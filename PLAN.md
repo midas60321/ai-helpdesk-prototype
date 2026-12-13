@@ -49,7 +49,7 @@ At each milestone, run relevant checks and record expected versus observed resul
 - Use SQLite only when persistent deduplication and outcome history are implemented. Keep one API instance for the demo.
 - Priority should reflect both business impact and urgency. Expected fixed examples: printer issue = Low; finance department network outage = High; phishing email = IT Security; forgotten password = Access Management.
 - The default matrix is editable from the overview and stored in SQLite. A local rule assigns Critical priority to recognized physical incidents, with automatic simulated ticket creation enabled by default.
-- The matrix editor also saves illustrative classification examples for Cloudflare. Impact and urgency still drive the backend priority through the saved matrix.
+- The matrix editor saves classification examples and reference priorities for Cloudflare. The validated Cloudflare decision is applied automatically unless an independent review condition applies. The saved matrix determines local-analysis priority.
 
 ## Out of scope for the baseline
 

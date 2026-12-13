@@ -33,7 +33,7 @@ Open **Priority matrix** from the overview. Rows represent the scope of impact a
 | Organization | Medium | High | Critical |
 
 - Edit a cell to choose the priority for that combination. Changes apply to new reports after **Save changes**.
-- Under **Classification examples**, add or edit a fictional scenario, select impact and urgency, and save. Cloudflare sees the examples as classification guidance. The backend still resolves priority from the matrix. The editor supports up to ten examples, each up to 200 characters.
+- Under **Classification examples**, add or edit a fictional scenario, select impact and urgency, and save. Cloudflare sees the examples as classification guidance. For a validated Cloudflare assessment, ticket details show the selected AI priority, its rationale and the matrix recommendation. The matrix determines priority in local analysis. The editor supports up to ten examples, each up to 200 characters.
 - The **Physical incidents** setting controls automatic simulated ticket creation for locally recognized physical incidents. These always receive Critical priority. Turning the setting off routes them to review. Credential and prompt-injection safeguards also require review.
 
 Example runs include a printer with a working alternative, a department network outage that stops work, a phishing message and a forgotten password. An ordinary report about a printer with an alternative should be Low under the default matrix. A department outage that stops work should be High.
@@ -42,7 +42,7 @@ Example runs include a printer with a working alternative, a department network 
 
 | What you see | Where to look |
 | --- | --- |
-| Ticket awaiting approval | Read the reason and analysis source on the ticket. An AI failure, a safety check or a matrix disagreement can all require review. |
+| Ticket awaiting approval | Read the reason and analysis source on the ticket. An AI failure, an explicit review request or a safety check can require review. An AI priority difference alone allows automatic creation. |
 | `Cloudflare` configuration missing | Check the account ID and Workers AI token in the local backend settings. Restart the backend after edits. |
 | `LocalFallback` | Check the backend log for the correlated AI timeout, rejection or HTTP failure. Recognized prompt injection also uses a local assessment. |
 | No simulated external ID after an attempted creation | Check the TOPdesk HTTP status or timeout in the backend log. Check that the simulator uses the running API address, then retry from the review action when available. |

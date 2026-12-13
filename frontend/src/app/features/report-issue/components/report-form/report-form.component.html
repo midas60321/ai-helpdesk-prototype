@@ -24,7 +24,7 @@
         <p><strong>Indoklás / anomáliák:</strong> {{ result.priorityReason }}</p>
         @if (mutationError()) { <p class="submit-error" role="alert">{{ mutationError() }} Az értékelés megmaradt; újrapróbálhatod a jóváhagyást.</p> }
         @if (result.status === 'NeedsHumanReview') {
-          <p>Automatikus létrehozás helyett ellenőrzés szükséges: bizonytalan besorolás, prioritáseltérés, érzékeny adat vagy feldolgozási hiba.</p>
+          <p>This ticket requires review before creation. See the assessment above for details.</p>
           <div class="dialog-actions">
             <button mat-flat-button type="button" [disabled]="mutating()" (click)="approve(result.id)">{{ mutationError() ? 'Jóváhagyás újrapróbálása' : 'Jóváhagyás és jegy létrehozása' }}</button>
             <button mat-stroked-button type="button" [disabled]="mutating()" (click)="reject(result.id)">Elutasítás</button>
