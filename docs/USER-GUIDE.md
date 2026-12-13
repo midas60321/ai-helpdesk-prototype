@@ -52,6 +52,28 @@ Example runs include a printer with a working alternative, a department network 
 | Matrix visible but read-only | Restart the backend from the updated workspace, then select **Retry**. |
 | Ticket stays in `Processing` after a crash or interruption | Use the backend logs and stored ticket history to investigate before resubmitting. There is no background recovery worker. |
 
+## Run automated tests and create a visible demo ticket
+
+Run the backend and frontend suites from the repository root in PowerShell. Install the frontend dependencies with `npm.cmd ci` in the frontend folder if needed.
+
+```powershell
+dotnet test backend/Eatrend.Helpdesk.Tests/Eatrend.Helpdesk.Tests.csproj -c Release
+
+Push-Location frontend
+npm.cmd test -- --watch=false
+Pop-Location
+```
+
+To run only the AI priority workflow tests:
+
+```powershell
+dotnet test backend/Eatrend.Helpdesk.Tests/Eatrend.Helpdesk.Tests.csproj -c Release --filter FullyQualifiedName~AiPriorityWorkflowTests
+```
+
+These workflow tests create temporary tickets in an in-memory SQLite database and simulate the Cloudflare and TOPdesk responses. They verify the ticket status, external ID and priority. The running helpdesk keeps its own database, so its overview shows only tickets submitted to its API.
+
+To create a visible demo ticket, start the backend in Mock mode, the frontend and Mailpit as described above. Open **New ticket** and use fictional details, such as **Demo User**, `demo@example.test` and **Demo office**. Enter **Printer unavailable** as the title and **One printer is unavailable. Another printer is working.** as the description. Use a distinct description if you already submitted that case. Under the default matrix, expect Low priority, a `Created` ticket with an `HD-…` reference and a creation email in Mailpit if SMTP succeeds.
+
 ## Local files and shutdown
 
 - **Backend logs** are written to the terminal and to `logs/helpdesk-YYYYMMDD.log` at the repository root. Files roll daily or at 10 MiB and the sink retains up to 14 files. Search by ticket ID or correlation ID. From the repository root, `Get-ChildItem .\logs\helpdesk-*.log | Sort-Object LastWriteTime -Descending | Select-Object -First 1 | Get-Content -Tail 30` shows the latest lines.
