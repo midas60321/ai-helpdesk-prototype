@@ -1,7 +1,7 @@
 ﻿{
   "Cloudflare": {
-    "AccountId": "YOUR_32_HEX_ACCOUNT_ID",
-    "ApiKey": "YOUR_WORKERS_AI_SCOPED_TOKEN",
+    "AccountId": "",
+    "ApiKey": "",
     "Model": "@cf/qwen/qwen3.8-27b"
   }
 }

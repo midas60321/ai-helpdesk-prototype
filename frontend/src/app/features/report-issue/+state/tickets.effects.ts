@@ -60,7 +60,7 @@ export class TicketsEffects {
     ofType(TicketActions.submitTicketSuccess, TicketActions.submitTicketFailure),
     tap((action) => {
       const message: string = action.type === TicketActions.submitTicketSuccess.type
-        ? (action.duplicate ? 'Ez a bejelentés már létezik; új jegy nem készült.' : action.ticket.requiresHumanReview ? (['OpenRouter', 'Cloudflare'].includes(action.ticket.analysisProvider) ? 'AI-értékelés elkészült, jóváhagyásra vár.' : 'Helyi értékelés készült, jóváhagyásra vár.') : 'A hibajegy létrejött.')
+        ? (action.duplicate ? 'Ez a bejelentés már létezik; új jegy nem készült.' : action.ticket.requiresHumanReview ? (action.ticket.analysisProvider === 'Cloudflare' ? 'AI-értékelés elkészült, jóváhagyásra vár.' : 'Helyi értékelés készült, jóváhagyásra vár.') : 'A hibajegy létrejött.')
         : 'A beküldés nem sikerült.';
       this.snackBar.open(message, 'Bezárás', { duration: 6000 });
     }),

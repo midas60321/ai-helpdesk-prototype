@@ -14,10 +14,10 @@ public sealed class CloudflareAnalyzerTests
     [Theory]
     [InlineData("@cf/qwen/qwen3.8-27b", true)]
     [InlineData("@cf/meta/llama-3.1-8b-instruct", false)]
-    public async Task UsesCloudflareWithoutOpenRouterParameters(string model, bool schemaSupported)
+    public async Task SendsCloudflareChatCompletionAndMasksInput(string model, bool schemaSupported)
     {
         Handler handler = new(HttpStatusCode.OK, JsonSerializer.Serialize(new { choices = new[] { new { message = new { content = Assessment } } } }));
-        OpenAiAnalyzer analyzer = Create(handler, model);
+        CloudflareAnalyzer analyzer = Create(handler, model);
         await analyzer.AnalyzeAsync("Printer", "api_key=fictional-secret; user@example.test", CancellationToken.None);
         Assert.Equal(TicketAnalysisProvider.Cloudflare, analyzer.Provider);
         Assert.Equal("api.cloudflare.com", handler.Url!.Host);
@@ -30,6 +30,7 @@ public sealed class CloudflareAnalyzerTests
         if (schemaSupported) Assert.Equal("json_schema", format.GetProperty("type").GetString());
         Assert.DoesNotContain("fictional-secret", handler.Body);
         Assert.DoesNotContain("user@example.test", handler.Body);
+        Assert.Equal("fictional-token", handler.Token);
     }
 
     [Theory]
@@ -50,22 +51,24 @@ public sealed class CloudflareAnalyzerTests
         await Assert.ThrowsAnyAsync<Exception>(() => Create(new Handler(HttpStatusCode.OK, body)).AnalyzeAsync("Test", "Issue", CancellationToken.None));
     }
 
-    private static OpenAiAnalyzer Create(Handler handler, string model = "@cf/qwen/qwen3.8-27b")
+    private static CloudflareAnalyzer Create(Handler handler, string model = "@cf/qwen/qwen3.8-27b")
     {
         IConfiguration config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["PlanningAI:Provider"] = "Cloudflare", ["Cloudflare:ApiKey"] = "fictional-token",
+            ["Cloudflare:ApiKey"] = "fictional-token",
             ["Cloudflare:AccountId"] = new string('a', 32), ["Cloudflare:Model"] = model,
         }).Build();
-        return new(new HttpClient(handler), config, NullLogger<OpenAiAnalyzer>.Instance);
+        return new(new HttpClient(handler), config, NullLogger<CloudflareAnalyzer>.Instance);
     }
 
     private sealed class Handler(HttpStatusCode status, string body) : HttpMessageHandler
     {
+        internal string? Token { get; private set; }
         internal Uri? Url { get; private set; }
         internal string Body { get; private set; } = "";
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
+            Token = request.Headers.Authorization?.Parameter;
             Url = request.RequestUri;
             Body = await request.Content!.ReadAsStringAsync(cancellationToken);
             return new(status) { Content = new StringContent(body) };

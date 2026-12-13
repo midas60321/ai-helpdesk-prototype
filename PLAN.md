@@ -10,14 +10,14 @@
 | Forms | Angular Signal Forms |
 | Backend | .NET 10 Web API |
 | Database | SQLite + Entity Framework Core |
-| AI | OpenRouter adapter + deterministic Mock AI provider |
+| AI | Cloudflare Workers AI adapter + deterministic Mock AI provider |
 | TOPdesk | Simulated REST API adapter |
 | E-mail | MailKit + Mailpit |
 | Logging | Serilog console sink through `ILogger<T>` |
 | Testing | xUnit |
 | Documentation | Markdown |
 
-The demo defaults to the Mock AI provider and simulated TOPdesk adapter so it can run with fictional data and without external credentials. OpenRouter and MailKit/Mailpit are integration adapters behind typed application contracts. Secrets remain server-side and are supplied through environment variables or local user secrets.
+The demo defaults to Cloudflare Workers AI and the simulated TOPdesk adapter. Select Mock to run with fictional data without external credentials. Cloudflare Workers AI and MailKit/Mailpit are integration adapters behind typed application contracts. Secrets remain server-side and are supplied through environment variables or a Git-ignored local configuration file.
 
 ## Goal and demo scope
 

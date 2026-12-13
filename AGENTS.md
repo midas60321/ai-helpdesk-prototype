@@ -17,7 +17,7 @@
 - State: NgRx SignalStore. Keep feature stores under the feature's `+state/` folder; selectors and derived state stay typed and local to the feature.
 - Forms: Angular Signal Forms for user input, with accessible validation and visible loading, error and confirmation states.
 - Backend: .NET 10 Web API with SQLite and Entity Framework Core.
-- AI: a deterministic Mock AI provider for the default demo and an OpenRouter adapter for the optional external integration.
+- AI: a deterministic Mock AI provider for the default demo and a Cloudflare Workers AI adapter for the optional external integration.
 - TOPdesk: simulated REST API by default, behind a typed adapter that can later be replaced by the live client.
 - E-mail: MailKit sender with Mailpit as the local delivery target.
 - Logging: Serilog console sink through `ILogger<T>` with sanitized structured properties. Never log raw request text or response bodies.

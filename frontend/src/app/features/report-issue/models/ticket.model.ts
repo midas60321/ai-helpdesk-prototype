@@ -1,6 +1,6 @@
 export type TicketPriority = 'Low' | 'Medium' | 'High' | 'Critical';
 export type TicketStatus = 'Created' | 'Processing' | 'NeedsHumanReview' | 'Failed' | 'Closed' | 'Rejected';
-export type TicketAnalysisProvider = 'Unknown' | 'Mock' | 'OpenRouter' | 'Cloudflare' | 'LocalFallback';
+export type TicketAnalysisProvider = 'Unknown' | 'Mock' | 'LegacyExternal' | 'Cloudflare' | 'LocalFallback';
 
 export interface Ticket {
   createdAt?: string;
@@ -40,4 +40,4 @@ export interface CreateTicketRequest {
 }
 
 export interface TicketPage { items: Ticket[]; total: number; page: number; pageSize: number; }
-export interface ApiHealth { status: string; aiProvider: 'Mock' | 'OpenRouter' | 'Cloudflare'; aiConfigured: boolean; }
+export interface ApiHealth { status: string; aiProvider: 'Mock' | 'Cloudflare'; aiConfigured: boolean; }

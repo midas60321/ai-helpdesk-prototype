@@ -49,7 +49,7 @@ public sealed class TicketWorkflow(HelpdeskDbContext db, IAiAnalyzer analyzer, M
         {
             if (suspicious)
                 throw new InvalidOperationException("SuspiciousOrSensitiveInput");
-            ticket.AnalysisProvider = analyzer is OpenAiAnalyzer remote ? remote.Provider : TicketAnalysisProvider.Mock;
+            ticket.AnalysisProvider = analyzer is CloudflareAnalyzer remote ? remote.Provider : TicketAnalysisProvider.Mock;
             Stopwatch aiTimer = Stopwatch.StartNew();
             AiAssessment assessment;
             try

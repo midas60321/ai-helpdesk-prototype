@@ -28,7 +28,7 @@ export class TicketDetailsComponent implements OnInit {
   protected readonly categoryLabel: Record<string, string> = { Other: 'Egyéb', Network: 'Hálózat', Hardware: 'Hardver', AccessManagement: 'Jogosultságkezelés', ItSecurity: 'IT-biztonság', Software: 'Szoftver' };
   protected readonly impactLabel: Record<string, string> = { Individual: 'Egyéni', Department: 'Osztályszintű', Organization: 'Vállalati' };
   protected readonly urgencyLabel: Record<string, string> = { Low: 'Alacsony', Medium: 'Közepes', High: 'Magas' };
-  protected readonly providerLabel: Record<TicketAnalysisProvider, string> = { Unknown: 'Korábbi jegy – nem rögzített', Mock: 'Helyi szabályalapú elemző', OpenRouter: 'OpenRouter AI', Cloudflare: 'Cloudflare AI', LocalFallback: 'Helyi tartalék elemzés' };
+  protected readonly providerLabel: Record<TicketAnalysisProvider, string> = { Unknown: 'Korábbi jegy – nem rögzített', Mock: 'Helyi szabályalapú elemző', LegacyExternal: 'Korábbi külső AI', Cloudflare: 'Cloudflare AI', LocalFallback: 'Helyi tartalék elemzés' };
 
   ngOnInit(): void {
     const id: string | null = this.route.snapshot.paramMap.get('id');

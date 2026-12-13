@@ -1,14 +1,14 @@
-﻿# AI Helpdesk Prototype
+# AI Helpdesk Prototype
 
 Angular 21 + .NET 10 local helpdesk demo with EF Core/SQLite, Cloudflare Workers AI, deterministic fallback, simulated TOPdesk REST integration and MailKit/Mailpit notifications. Use fictional data only. No user authentication is implemented; run on loopback.
 
 ## Setup
 
-Install .NET 10 SDK and Node.js 24. Run `dotnet restore` in `backend/Eatrend.Helpdesk.Api` and `npm.cmd ci` in `frontend`.
+Follow the [fresh Windows setup guide](docs/CLOUDFLARE.md) for tool installation, cloning, credential configuration and first run.
 
 Copy `backend/Eatrend.Helpdesk.Api/cloudflare.Local.example.json` to `cloudflare.Local.json` in the same folder and fill in your Workers AI token and account ID. The local file is ignored by Git. Environment variables `Cloudflare__ApiKey`, `Cloudflare__AccountId`, `Cloudflare__Model` override it. Never put secrets in frontend files or committed configuration.
 
-Current provider: `PlanningAI:Provider=Cloudflare`; model: `@cf/qwen/qwen3.8-27b`; timeout: `PlanningAI:TimeoutSeconds=300`. Select `Mock` for offline operation, or `OpenRouter` with separate `PlanningAI__ApiKey` and `PlanningAI__Model` configuration. Model capabilities and account quotas vary.
+Current provider: `PlanningAI:Provider=Cloudflare`; model: `@cf/qwen/qwen3.8-27b`; timeout: `PlanningAI:TimeoutSeconds=300`. Select `Mock` for offline operation. Model capabilities and account quotas vary.
 
 API (from its folder): `dotnet run --no-launch-profile --urls http://127.0.0.1:5099`.
 UI (from frontend): `npm.cmd start -- --host 127.0.0.1 --port 4200`.
@@ -28,6 +28,6 @@ Mailpit is a separate local tool: `mailpit --listen 127.0.0.1:8025 --smtp 127.0.
 
 From repository root: `dotnet test backend/Eatrend.Helpdesk.Tests/Eatrend.Helpdesk.Tests.csproj`.
 From frontend: `npm.cmd test -- --watch=false` and `npm.cmd run build`.
-Latest verification: backend 50/50, frontend 5/5, builds passed. AI tests use fake HTTP handlers. Cloudflare live connectivity requires a valid token/account; test success alone does not establish live availability.
+AI tests use fake HTTP handlers. Cloudflare live connectivity requires a valid token/account; test success alone does not establish live availability.
 
 Hungarian handout: [BEADANDO.md](docs/BEADANDO.md), [three-page PDF](docs/Helpdesk-Specification.pdf), [Cloudflare setup, secret transfer and current limitations](docs/CLOUDFLARE.md). No login/authorization, real TOPdesk, remote mail delivery or durable retry queue is implemented.

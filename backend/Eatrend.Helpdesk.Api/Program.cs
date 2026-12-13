@@ -9,9 +9,7 @@ using Serilog.Events;
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddJsonFile("cloudflare.Local.json", optional: true, reloadOnChange: false);
 builder.Configuration.AddEnvironmentVariables();
-// Reuse the existing local OpenRouter credential without copying it into source.
-builder.Configuration["PlanningAI:ApiKey"] ??= Environment.GetEnvironmentVariable("LEXIMENTOR_AI_API_KEY");
-builder.Configuration["PlanningAI:Provider"] ??= "OpenRouter";
+
 builder.Host.UseSerilog((_, _, logger) => logger
     .MinimumLevel.Information()
     .MinimumLevel.Override("Microsoft", LogEventLevel.Error)
@@ -25,8 +23,9 @@ builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddDbContext<HelpdeskDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("Helpdesk") ?? "Data Source=helpdesk-demo.db"));
-if (new[] { "OpenRouter", "Cloudflare" }.Contains(builder.Configuration["PlanningAI:Provider"], StringComparer.OrdinalIgnoreCase))
-    builder.Services.AddHttpClient<IAiAnalyzer, OpenAiAnalyzer>(client =>
+bool useCloudflare = string.Equals(builder.Configuration["PlanningAI:Provider"], "Cloudflare", StringComparison.OrdinalIgnoreCase);
+if (useCloudflare)
+    builder.Services.AddHttpClient<IAiAnalyzer, CloudflareAnalyzer>(client =>
         client.Timeout = TimeSpan.FromSeconds(Math.Clamp(builder.Configuration.GetValue<int?>("PlanningAI:TimeoutSeconds") ?? 300, 1, 300)));
 else
     builder.Services.AddScoped<IAiAnalyzer, MockAiAnalyzer>();
@@ -52,11 +51,8 @@ app.UseCors("frontend");
 app.MapControllers();
 app.MapGet("/api/health", (IConfiguration configuration) =>
 {
-    string provider = configuration["PlanningAI:Provider"] ?? "Mock";
-    bool cloudflare = provider.Equals("Cloudflare", StringComparison.OrdinalIgnoreCase);
-    bool configured = provider.Equals("Mock", StringComparison.OrdinalIgnoreCase) ||
-        !string.IsNullOrWhiteSpace(configuration[cloudflare ? "Cloudflare:ApiKey" : "PlanningAI:ApiKey"]) &&
-        (!cloudflare || !string.IsNullOrWhiteSpace(configuration["Cloudflare:AccountId"]));
+    string provider = useCloudflare ? "Cloudflare" : "Mock";
+    bool configured = !useCloudflare || CloudflareAnalyzer.IsConfigured(configuration);
     return Results.Ok(new { status = "ok", aiProvider = provider, aiConfigured = configured });
 });
 using (IServiceScope scope = app.Services.CreateScope())

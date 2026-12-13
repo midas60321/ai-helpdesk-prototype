@@ -2,13 +2,13 @@
 
 ## Purpose and architecture
 
-Local prototype for fictional IT reports. Angular 21, Material, Tailwind and existing NgRx actions/effects/reducer provide the UI. One .NET 10 API uses EF Core and SQLite, OpenRouter for optional external analysis, a local deterministic fallback, a simulated TOPdesk REST adapter and optional MailKit/Mailpit notifications. No RAG, embeddings or autonomous AI agent is used.
+Local prototype for fictional IT reports. Angular 21, Material, Tailwind and existing NgRx actions/effects/reducer provide the UI. One .NET 10 API uses EF Core and SQLite, Cloudflare Workers AI for optional external analysis, a local deterministic fallback, a simulated TOPdesk REST adapter and optional MailKit/Mailpit notifications. No RAG, embeddings or autonomous AI agent is used.
 
 ## Start and configuration
 
-Run `dotnet run --urls http://127.0.0.1:5099` from `backend/Eatrend.Helpdesk.Api`. Run `npm.cmd start -- --host 127.0.0.1 --port 4200` from `frontend`. Open http://127.0.0.1:4200/.
+Run `dotnet run --no-launch-profile --urls http://127.0.0.1:5099` from `backend/Eatrend.Helpdesk.Api`. Run `npm.cmd start -- --host 127.0.0.1 --port 4200` from `frontend`. Open http://127.0.0.1:4200/.
 
-Edit `backend/Eatrend.Helpdesk.Api/appsettings.json`: `PlanningAI:Provider`, `PlanningAI:Model`, `PlanningAI:TimeoutSeconds`. The current model is `nvidia/nemotron-3.5-lightning:free`; timeout is 300 seconds, bounded to 1–300. Environment variables override JSON: remove `PlanningAI__Model` from the starting shell to use the file. Restart after configuration changes. Never put API keys in JSON or source. Use `PlanningAI__ApiKey`; the existing `LEXIMENTOR_AI_API_KEY` environment variable is also accepted as a fallback credential. User environment changes affect new processes; the running process retains its environment.
+Follow the [Windows setup guide](CLOUDFLARE.md) for credentials. Set the model with `Cloudflare:Model` and the timeout with `PlanningAI:TimeoutSeconds` (1–300 seconds). Restart the API after changing settings.
 
 `ConnectionStrings__Helpdesk` selects the SQLite file. Default: `helpdesk-demo.db` in the API working directory. `Topdesk__BaseUrl` defaults to http://127.0.0.1:5099/. Set `PlanningAI__Provider=Mock` for an explicitly offline demonstration.
 
@@ -17,8 +17,8 @@ Edit `backend/Eatrend.Helpdesk.Api/appsettings.json`: `PlanningAI:Provider`, `Pl
 1. The form validates name, email, site, title and description, displays progress and blocks repeated clicks.
 2. The API validates required fields and length limits. It checks an idempotency key and a normalized report hash using persistent unique indexes. Exact duplicates return the original record without another analysis or external creation.
 3. The local report is persisted as `Processing` before analysis. Original text and reporter contact details remain in local SQLite.
-4. Recognized prompt injection skips external AI. Otherwise only masked title and description go to OpenRouter, never the separate name, email or site fields.
-5. The adapter requests JSON. The NVIDIA model does not receive unsupported `response_format`; other currently supported integrations use JSON-object mode. `include_reasoning=false` suppresses returned reasoning. The output cap is 4000 tokens. Model capabilities vary: choosing any arbitrary model does not guarantee compatibility.
+4. Recognized prompt injection skips external AI. Otherwise only masked title and description go to Cloudflare Workers AI, never the separate name, email or site fields.
+5. The adapter requests JSON and caps output at 1600 completion tokens. The default Qwen model receives a JSON schema and a request to disable thinking. Other models receive the JSON instructions in the prompt.
 6. The backend checks the exact eight assessment fields, JSON types, enum values, nonempty strings and length limits. Truncated or invalid output is rejected. JSON inside a complete Markdown fence is accepted.
 7. Normal assessments automatically call the simulated TOPdesk API and finish as `Created`, with an external ID visible in the submission dialog. No additional confirmation is required for these cases.
 8. Anomalies pause automatic creation: model-requested review, category Other, priority disagreement or recognized credentials. The dialog retains summary, category, priority, solution and reason. Approve or reject directly there, or on the details page.
@@ -28,7 +28,7 @@ Edit `backend/Eatrend.Helpdesk.Api/appsettings.json`: `PlanningAI:Provider`, `Pl
 
 The model receives the same matrix the backend uses. Individual: Low/Medium urgency gives Low priority; High gives Medium. Department: Low/Medium gives Medium; High gives High. Organization: Low gives Medium, Medium gives High, High gives Critical.
 
-The AI priority is retained when it differs, with a warning and manual review. This is a business-rule disagreement, not necessarily an AI connection error. `analysisProvider=OpenRouter` means validated external analysis; `LocalFallback` means local preliminary analysis after failure; `Mock` means explicit local analysis. Review status alone does not establish a provider failure.
+The AI priority is retained when it differs, with a warning and manual review. This is a business-rule disagreement, not necessarily an AI connection error. `analysisProvider=Cloudflare` means validated external analysis; `LocalFallback` means local preliminary analysis after failure; `Mock` means explicit local analysis. Review status alone does not establish a provider failure.
 
 ## Manual decisions, failure and duplication
 
@@ -50,7 +50,7 @@ There is no login or authorization; bind to loopback. Local reports are not encr
 
 ## Email
 
-Mailpit v1.34.1 is installed locally in `%TEMP%/eatrend-mailpit/mailpit.exe`. It binds SMTP to 127.0.0.1:1025 and its inbox to http://127.0.0.1:8025/. Start again with `mailpit.exe --listen 127.0.0.1:8025 --smtp 127.0.0.1:1025 --database D:/ms-crm/eatrend_beadando/mailpit-demo.db` from its install directory. No Docker service is required. The executable is a local demo tool, not a repository dependency.
+See the [Windows setup guide](CLOUDFLARE.md#5-optional-local-email) to install and start Mailpit.
 
 `appsettings.json` now configures Smtp Host=127.0.0.1, Port=1025, From=helpdesk@example.test and To=support@testtask.hu. The notifier sends only after a confirmed Created result with an external ID, through both automatic creation and manual approval. Rejection, pending review and duplicate submissions do not send a creation message.
 
@@ -61,15 +61,14 @@ Mailpit captures mail locally. It does NOT deliver to the real support@testtask.
 Verified: a fictional reviewable report sent no email before approval, approval created HD-DDBC5DB9 and exactly one message to support@testtask.hu in Mailpit, and repeating the submission did not send another message. Backend tests: 43/43 passed after notification changes.
 ## Verification and presentation
 
-Backend: `dotnet test backend/Eatrend.Helpdesk.Tests/Eatrend.Helpdesk.Tests.csproj --no-restore`. Frontend: `npm.cmd test -- --watch=false` and `npm.cmd run build` in frontend. Automated AI tests use simulated HTTP responses and do not depend on OpenRouter.
+Backend: `dotnet test backend/Eatrend.Helpdesk.Tests/Eatrend.Helpdesk.Tests.csproj --no-restore`. Frontend: `npm.cmd test -- --watch=false` and `npm.cmd run build` in frontend. Automated AI tests use simulated HTTP responses.
 
-Demonstrate a printer issue, a department outage, an anomaly requiring a manual decision, exact duplicate submission and an upstream failure. Free-model latency and availability vary. A prior NVIDIA live probe returned Network/Department/High in 19.7 seconds; that is an observation, not a response-time guarantee. This change is additionally checked with an automatic-creation live probe; report the actual result separately. Browser click-through is not covered by the reducer unit tests.
+On 2026-12-13, the backend built and passed 48 tests. The frontend passed 5 tests and produced a production build. Verification used .NET SDK 11.0.101 targeting .NET 10, Angular 21.2.27, Node 26.15.0 and npm 11.21.3. The backend health endpoint reported Cloudflare configured with fictional credentials. Live Workers AI authentication and inference await a test with an account token.
+
+Demonstrate a printer issue, a department outage, an anomaly requiring a manual decision, exact duplicate submission and an upstream failure. Free-model latency and availability vary. Browser click-through is not covered by the reducer unit tests.
 
 ## AI assistance
 
 Codex assisted with implementation, debugging, tests and documentation. Generated suggestions require human review. Valid JSON does not establish factual accuracy or fluent Hungarian wording. The prototype is suitable for a local fictional-data demo, not production.
-## Latest verification (2026-12-07)
-Backend build through test: passed; xUnit 40/40. Frontend build passed; frontend tests 5/5. Live NVIDIA submission returned OpenRouter, Created, requiresHumanReview=false and external ID HD-C0660DC3 without an approval request. Repeating the exact request returned the same local ID. API and Angular dev server were left running. No browser automation or SMTP test was performed.
-
 ## In-app notifications
 The header bell uses the existing ticket list (up to 100 records), displays the newest 20, and polls every 15 seconds. Opening marks the currently loaded IDs as read in browser localStorage. The unread count is browser-specific, not a server-side user inbox. Old records start with NotSent because historical delivery cannot be inferred. Live persistence check returned Created / Sent with timestamp for HD-CE3EDA7E.

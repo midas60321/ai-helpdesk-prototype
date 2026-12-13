@@ -1,25 +1,74 @@
-﻿# Cloudflare prototípus és átvitel másik gépre
+# Run the helpdesk on a fresh Windows machine
 
-Az aktuális AI-szolgáltató Cloudflare Workers AI; modell: `@cf/qwen/qwen3.8-27b`, a CRM-mel azonos OpenAI-kompatibilis REST végponton. Ez független helpdesk alkalmazás, nincs CRM-adatbázis vagy CRM-kód függősége. A meglévő validálás, maszkolás, emberi felülvizsgálat, TOPdesk-szimulátor és értesítés megmaradt. A helyi Mock mód és OpenRouter adapter továbbra is választható. A Cloudflare elérhetősége, jogosultságai és kvótája nem garantált.
+## 1. Install the tools
 
-## Indítás új gépen
+In PowerShell, install Git, the .NET 10 SDK and Node.js 24 LTS. Use the official installers from [Git](https://git-scm.com/install/windows), [.NET](https://dotnet.microsoft.com/download/dotnet/10.0) and [Node.js](https://nodejs.org/en/download). Node.js includes npm. Open a new PowerShell window after installation.
 
-Telepítendő: .NET 10 SDK, Node.js 24 és npm. Klónozás után `npm.cmd ci` a frontend mappában, `dotnet restore` az API mappájában.
+```powershell
+git --version
+dotnet --list-sdks
+node --version
+npm.cmd --version
+```
 
-Az API mappájában másolja a `cloudflare.Local.example.json` fájlt `cloudflare.Local.json` néven. A másolatban adja meg saját Cloudflare Account ID-ját és a csak Workers AI használatra jogosult tokenjét. A fájl Gitből kizárt. Alternatíva: `Cloudflare__AccountId`, `Cloudflare__ApiKey`, `Cloudflare__Model` környezeti változók; ezek felülírják a helyi JSON-t.
+Check for a 10.0 SDK and Node v24. The npm lockfile pins frontend dependencies. A global Angular CLI is unnecessary.
 
-A tokent titkosított jelszókezelővel vigye át, vagy hozzon létre külön, szűk jogosultságú tokent az új géphez. Ne küldje el Gitben, e-mailben vagy képernyőképen. A korábban chatben megosztott OpenRouter-kulcsot vonja vissza, ha még érvényes. A CRM tokenjét ne másolja a nyilvános mintafájlba. GitHub-fiókváltáshoz a Git Credential Managerben a célrepóhoz jogosult fiókkal jelentkezzen be; GitHub PAT és SSH privát kulcs sem kerülhet a projektbe.
+## 2. Get the code and restore dependencies
 
-API: `dotnet run --no-launch-profile --urls http://127.0.0.1:5099` az API mappából. Frontend: `npm.cmd start -- --host 127.0.0.1 --port 4200` a frontend mappából. Offline: `PlanningAI__Provider=Mock`. A `/api/health` konfigurációs jelenlétet jelez, nem élő AI-elérhetőséget.
+Clone into your chosen parent folder, or open the existing project folder if you already have the code.
 
-Mailpit külön telepítendő; a régi gép TEMP mappája nem része a repónak. Indítás: `mailpit --listen 127.0.0.1:8025 --smtp 127.0.0.1:1025`. A levelek helyben maradnak; nincs valódi kézbesítés. SMTP nélkül a jegy megmarad, az értesítés hibás állapotot kaphat.
+```powershell
+git clone https://github.com/midas60321/ai-helpdesk-prototype.git
+Set-Location ai-helpdesk-prototype
+dotnet restore backend/Eatrend.Helpdesk.Api/Eatrend.Helpdesk.Api.csproj
+Push-Location frontend
+npm.cmd ci
+Pop-Location
+```
 
-## Mi nem kerül Gitbe?
+## 3. Configure Cloudflare Workers AI
 
-Cloudflare és OpenRouter tokenek, helyi konfigurációk és `.env` fájlok, jelszavak, SMTP-hitelesítő adatok, GitHub-tokenek, privát kulcsok/tanúsítványok, helyi SQLite-adatbázisok (eredeti bejelentési és személyes adatokkal), Mailpit-adatbázis, naplók, mentések és buildtermékek. Az account ID nem hitelesítési titok, de a helyi fájlban marad. A publikus modellazonosító és üres konfigurációs minta feltölthető.
+From the repository root, copy the example if the local file does not exist.
 
-## Szerkezet és feladatmegfelelés
+```powershell
+$cloudflareConfig = 'backend/Eatrend.Helpdesk.Api/cloudflare.Local.json'
+if (-not (Test-Path $cloudflareConfig)) {
+    Copy-Item 'backend/Eatrend.Helpdesk.Api/cloudflare.Local.example.json' $cloudflareConfig
+}
+git check-ignore $cloudflareConfig
+notepad $cloudflareConfig
+```
 
-A frontend már használ NgRx actions/effects/reducer állapotkezelést a funkció `+state/` mappájában, típusos API-szolgáltatással. Nem szükséges újabb állapotkezelő réteg. A backend külön AI-, biztonsági, jegykezelési és értesítési szolgáltatásmappákat használ; a JSON-séma külön felelősségként kiemelt. A `.agents` és az `AGENTS.md` ezen módosítás során változatlan.
+Enter the 32-character Cloudflare Account ID in `Cloudflare.AccountId` and your Workers AI API token in `Cloudflare.ApiKey`. The app uses that token as a Bearer credential. The account ID and token must be for the same account, and the token needs Workers AI permissions. The API endpoint is built automatically. [Cloudflare REST API setup](https://developers.cloudflare.com/workers-ai/get-started/rest-api/)
 
-A feladat AI-elemzés, REST-jegylétrehozás/szimuláció, azonosító/státusz, értesítés, hibakezelés, duplikáció és bemutathatóság követelményeit ez a szolgáltatócsere megőrzi. Az eredeti kötelező emberi jóváhagyást a későbbi felhasználói döntés normál esetben automatikus létrehozásra módosította; ha a kiírás minden jegynél jóváhagyást követel, ezt vissza kell kapcsolni. Hozzáférésvédelem továbbra is részleges: nincs bejelentkezés/jogosultságkezelés, ezért csak helyi, fiktív adatos demo. A régebbi specifikáció OpenRouter-hivatkozásait az aktuális Cloudflare-beállítás váltja fel.
+The local file is Git-ignored. Keep the token there or set it in the API process environment as `Cloudflare__ApiKey`. The variables `Cloudflare__AccountId` and `Cloudflare__Model` also override the file. The default model is `@cf/qwen/qwen3.8-27b`. Restart the API after changing settings.
+
+## 4. Start the API and frontend
+
+Open two PowerShell windows at the repository root. Start the API in the first window. SQLite creates the local database on first run.
+
+```powershell
+Set-Location backend/Eatrend.Helpdesk.Api
+dotnet run --no-launch-profile --urls http://127.0.0.1:5099
+```
+
+Start the UI in the second window.
+
+```powershell
+Set-Location frontend
+npm.cmd start -- --host 127.0.0.1 --port 4200
+```
+
+Open [the helpdesk](http://127.0.0.1:4200/) and [API health](http://127.0.0.1:5099/api/health). Expect `"aiProvider":"Cloudflare"` and `"aiConfigured":true`. Health checks local configuration. To verify a live call, submit a new fictional report such as a single user's printer failure and check the analysis source in ticket details. `Cloudflare` confirms validated external output. `LocalFallback` means the workflow used local analysis and routed the report for review.
+
+To run without external AI, set `$env:PlanningAI__Provider = 'Mock'` in the API window before starting it. To switch back, stop the API with Ctrl+C, run `Remove-Item Env:PlanningAI__Provider`, and restart it.
+
+## 5. Optional local email
+
+Download and extract the Windows build from [Mailpit releases](https://github.com/axllent/mailpit/releases). From its folder, run this in a third window.
+
+```powershell
+.\mailpit.exe --listen 127.0.0.1:8025 --smtp 127.0.0.1:1025
+```
+
+Open [the Mailpit inbox](http://127.0.0.1:8025/) after creating a ticket. Mailpit captures mail locally. Without Mailpit, ticket creation can still succeed and the notification can show `Failed`.

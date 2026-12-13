@@ -14,7 +14,7 @@
         } @else if (result.status === 'Rejected') {
           <strong>A bejelentést elutasítottad.</strong><p>TOPdesk-jegy nem készült.</p>
         } @else {
-          <strong>{{ ['OpenRouter', 'Cloudflare'].includes(result.analysisProvider) ? 'AI-értékelés elkészült – jóváhagyásra vár' : 'Helyi értékelés készült – jóváhagyásra vár' }}</strong>
+          <strong>{{ result.analysisProvider === 'Cloudflare' ? 'AI-értékelés elkészült – jóváhagyásra vár' : 'Helyi értékelés készült – jóváhagyásra vár' }}</strong>
         }
         @if (submitDuplicate()) { <p>Ez a bejelentés már létezik. A meglévő jegyet mutatjuk.</p> }
         @if (result.analysisProvider === 'LocalFallback') { <p>Az AI-feldolgozás nem sikerült; az alábbi eredmény helyi becslés.</p> }

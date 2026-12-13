@@ -5,7 +5,7 @@ import { TicketDetail } from '../models/ticket.model';
 
 const pending: TicketDetail = {
   id: 'demo', title: 'Printer', category: 'Hardware', priority: 'Low',
-  status: 'NeedsHumanReview', analysisProvider: 'OpenRouter', requiresHumanReview: true,
+  status: 'NeedsHumanReview', analysisProvider: 'Cloudflare', requiresHumanReview: true,
   summary: 'Printer issue', suggestedSolution: 'Check the printer',
   reporterName: 'Demo', reporterEmail: 'demo@example.test', location: 'Demo',
   description: 'Fictional issue', createdAt: '', updatedAt: '',
