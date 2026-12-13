@@ -5,7 +5,7 @@ public enum TicketPriority { Low = 1, Medium = 2, High = 3, Critical = 4 }
 public enum BusinessImpact { Individual, Department, Organization }
 public enum Urgency { Low, Medium, High }
 public enum TicketStatus { Processing, Created, NeedsHumanReview, Failed, Closed, Rejected }
-public enum TicketAnalysisProvider { Unknown = 0, Mock = 1, LegacyExternal = 2, LocalFallback = 3, Cloudflare = 4 }
+public enum TicketAnalysisProvider { Unknown = 0, Mock = 1, LegacyExternal = 2, LocalFallback = 3, Cloudflare = 4, PhysicalIncidentRule = 5 }
 
 public enum NotificationStatus { NotSent, Sent, Failed, Skipped }
 

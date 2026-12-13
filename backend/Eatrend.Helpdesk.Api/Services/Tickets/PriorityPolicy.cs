@@ -4,11 +4,6 @@ namespace Eatrend.Helpdesk.Api.Services.Tickets;
 
 public static class PriorityPolicy
 {
-    public static string PromptRules => "Priority matrix (use these exact values): " + string.Join("; ",
-        from BusinessImpact impact in Enum.GetValues<BusinessImpact>()
-        from Urgency urgency in Enum.GetValues<Urgency>()
-        select $"{impact}+{urgency}={Recommend(impact, urgency)}") + ". Explain any exceptional deviation.";
-
     public static TicketPriority Recommend(BusinessImpact impact, Urgency urgency) => (impact, urgency) switch
     {
         (BusinessImpact.Organization, Urgency.High) => TicketPriority.Critical,

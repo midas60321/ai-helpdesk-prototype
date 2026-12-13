@@ -59,6 +59,7 @@ using (IServiceScope scope = app.Services.CreateScope())
 {
     HelpdeskDbContext db = scope.ServiceProvider.GetRequiredService<HelpdeskDbContext>();
     db.Database.EnsureCreated();
+    db.Database.ExecuteSqlRaw("CREATE TABLE IF NOT EXISTS PriorityMatrixSettings (Id INTEGER PRIMARY KEY, Json TEXT NOT NULL)");
     int providerColumnCount = db.Database.SqlQueryRaw<int>(
         "SELECT COUNT(*) AS Value FROM pragma_table_info('Tickets') WHERE name = 'AnalysisProvider'").Single();
     if (providerColumnCount == 0)

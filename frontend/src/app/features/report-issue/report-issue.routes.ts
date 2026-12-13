@@ -10,5 +10,6 @@ export const REPORT_ISSUE_ROUTES: Routes = [{
   children: [
     { path: '', pathMatch: 'full', loadComponent: () => import('./components/landing/landing.component').then((component) => component.LandingComponent) },
     { path: 'tickets/:id', loadComponent: () => import('./components/ticket-details/ticket-details.component').then((component) => component.TicketDetailsComponent) },
+    { path: 'priority-matrix', loadComponent: () => import('./components/priority-matrix/priority-matrix.component').then((component) => component.PriorityMatrixComponent) },
   ],
 }];

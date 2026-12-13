@@ -1,0 +1,48 @@
+<main class="settings">
+  <a mat-button routerLink="/">Back to tickets</a>
+  <h1>Priority matrix</h1>
+  <p>Set the priority for each combination of business impact and urgency. Changes apply to new reports.</p>
+
+  @if (error()) { <p role="alert">{{ error() }}</p> }
+  @if (saved() && !matrixForm().dirty()) { <p role="status">Priority matrix saved.</p> }
+  @if (busy() && !loaded()) { <p role="status">Loading priority matrix…</p> }
+  @if (!loaded() && !busy()) { <button mat-stroked-button type="button" (click)="load()">Retry</button> }
+
+  @if (loaded()) {
+    <form (submit)="save($event)">
+      <fieldset [disabled]="busy()">
+        <legend>Priority by business impact and urgency</legend>
+        <div class="matrix">
+          <table>
+            <thead>
+              <tr><th scope="col">Impact / urgency</th>
+                @for (urgency of urgencyLabels; track urgency) { <th scope="col">{{ urgency }}</th> }
+              </tr>
+            </thead>
+            <tbody>
+              @for (impact of impactLabels; track impact; let row = $index) {
+                <tr>
+                  <th scope="row">{{ impact }}</th>
+                  @for (urgency of urgencyLabels; track urgency; let column = $index) {
+                    <td>
+                      <select [attr.aria-label]="impact + ' impact, ' + urgency + ' urgency'"
+                        [formField]="matrixForm.priorities[row * 3 + column]">
+                        @for (priority of priorityOptions; track priority) { <option [value]="priority">{{ priority }}</option> }
+                      </select>
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </fieldset>
+      <fieldset [disabled]="busy()">
+        <legend>Physical incidents</legend>
+        <p>Recognized physical injury, fire or physical damage has Critical priority.</p>
+        <label><input type="checkbox" [formField]="matrixForm.autoApprovePhysicalIncidents"> Automatically create a simulated ticket</label>
+      </fieldset>
+      <button mat-flat-button type="submit" [disabled]="busy() || !matrixForm().dirty()">{{ busy() ? 'Saving…' : 'Save changes' }}</button>
+    </form>
+  }
+</main>

@@ -20,10 +20,12 @@ public sealed class TicketWorkflow(HelpdeskDbContext db, IAiAnalyzer analyzer, M
             ticket => ticket.IdempotencyKey == request.IdempotencyKey || ticket.ContentHash == hash, cancellationToken);
         if (existing is not null) return (existing, true);
 
+        PriorityMatrix matrix = await PriorityMatrix.LoadAsync(db, cancellationToken);
         string rawIssue = $"{request.Title} {request.Description}";
         string correlationId = Activity.Current?.TraceId.ToString() ?? Guid.NewGuid().ToString("N");
         bool suspicious = InputSafety.HasInstructionAttack(rawIssue);
         bool containsCredential = InputSafety.HasCredentials(rawIssue);
+        bool physicalIncident = PhysicalIncidentRule.Matches(request.Title, request.Description);
 
         Ticket ticket = new()
         {
@@ -49,12 +51,16 @@ public sealed class TicketWorkflow(HelpdeskDbContext db, IAiAnalyzer analyzer, M
         {
             if (suspicious)
                 throw new InvalidOperationException("SuspiciousOrSensitiveInput");
-            ticket.AnalysisProvider = analyzer is CloudflareAnalyzer remote ? remote.Provider : TicketAnalysisProvider.Mock;
+            CloudflareAnalyzer? remote = analyzer as CloudflareAnalyzer;
+            ticket.AnalysisProvider = physicalIncident ? TicketAnalysisProvider.PhysicalIncidentRule
+                : remote?.Provider ?? TicketAnalysisProvider.Mock;
             Stopwatch aiTimer = Stopwatch.StartNew();
             AiAssessment assessment;
             try
             {
-                assessment = await analyzer.AnalyzeAsync(ticket.Title, ticket.Description, cancellationToken);
+                assessment = physicalIncident ? PhysicalIncidentRule.Assess(matrix.AutoApprovePhysicalIncidents)
+                    : remote is not null ? await remote.AnalyzeAsync(ticket.Title, ticket.Description, matrix, cancellationToken)
+                    : await analyzer.AnalyzeAsync(ticket.Title, ticket.Description, cancellationToken);
                 logger.LogInformation("AI workflow completed CorrelationId={CorrelationId} TicketId={TicketId} Model={Model} DurationMs={DurationMs} Timeout={Timeout} Fallback={Fallback}",
                     correlationId, ticket.Id, ticket.AnalysisProvider, aiTimer.ElapsedMilliseconds, false, false);
             }
@@ -66,15 +72,15 @@ public sealed class TicketWorkflow(HelpdeskDbContext db, IAiAnalyzer analyzer, M
                 throw;
             }
             ticket.Category = assessment.Category;
-            ticket.Priority = assessment.Priority;
             ticket.BusinessImpact = assessment.BusinessImpact;
             ticket.Urgency = assessment.Urgency;
             ticket.AiSummary = assessment.Summary;
             ticket.SuggestedSolution = assessment.SuggestedSolution;
-            TicketPriority rulePriority = PriorityPolicy.Recommend(assessment.BusinessImpact, assessment.Urgency);
-            bool discrepancy = assessment.Priority != rulePriority;
+            TicketPriority rulePriority = physicalIncident ? TicketPriority.Critical : matrix.Recommend(assessment.BusinessImpact, assessment.Urgency);
+            ticket.Priority = rulePriority;
+            bool discrepancy = remote is not null && !physicalIncident && assessment.Priority != rulePriority;
             ticket.PriorityReason = discrepancy
-                ? $"{assessment.PriorityReason} Az AI eltér a szabály szerinti {rulePriority} prioritástól; emberi ellenőrzés szükséges."
+                ? $"{assessment.PriorityReason} Az AI javaslata {assessment.Priority}; a mátrix szerinti {rulePriority} prioritás érvényes. Emberi ellenőrzés szükséges."
                 : assessment.PriorityReason;
             if (containsCredential)
                 ticket.PriorityReason += " Maszkolt azonosító vagy hitelesítési adat szerepel a bejelentésben; emberi ellenőrzés szükséges.";
@@ -94,9 +100,10 @@ public sealed class TicketWorkflow(HelpdeskDbContext db, IAiAnalyzer analyzer, M
             if (aiFailed)
             {
                 ticket.AnalysisProvider = TicketAnalysisProvider.LocalFallback;
-                AiAssessment fallback = await new MockAiAnalyzer().AnalyzeAsync(ticket.Title, ticket.Description, cancellationToken);
+                AiAssessment fallback = physicalIncident ? PhysicalIncidentRule.Assess(false)
+                    : await new MockAiAnalyzer().AnalyzeAsync(ticket.Title, ticket.Description, cancellationToken);
                 ticket.Category = fallback.Category;
-                ticket.Priority = fallback.Priority;
+                ticket.Priority = physicalIncident ? TicketPriority.Critical : matrix.Recommend(fallback.BusinessImpact, fallback.Urgency);
                 ticket.BusinessImpact = fallback.BusinessImpact;
                 ticket.Urgency = fallback.Urgency;
                 ticket.AiSummary = fallback.Summary;

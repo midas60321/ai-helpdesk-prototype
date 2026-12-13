@@ -12,6 +12,7 @@
 .eyebrow { color: #2863e7; font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
 h2 { margin: 5px 0 4px; font-size: 31px; letter-spacing: -.7px; }
 .section-heading p { margin: 0; color: #667991; font-size: 14px; }
+.matrix-link { display: flex; justify-content: flex-end; margin-bottom: 12px; }
 .ai-mode { display: inline-block; margin-top: 10px; padding: 5px 10px; border-radius: 999px; background: #e7eef8; color: #435c78; font-size: 12px; font-weight: 700; }
 .ai-mode.live { background: #dcf8e9; color: #157749; }
 .new-ticket-button { height: 48px; padding: 0 20px !important; border-radius: 10px !important; background: #2863e7 !important; color: white !important; font-weight: 700; box-shadow: 0 6px 16px #2863e733; }

@@ -1,6 +1,11 @@
 export type TicketPriority = 'Low' | 'Medium' | 'High' | 'Critical';
 export type TicketStatus = 'Created' | 'Processing' | 'NeedsHumanReview' | 'Failed' | 'Closed' | 'Rejected';
-export type TicketAnalysisProvider = 'Unknown' | 'Mock' | 'LegacyExternal' | 'Cloudflare' | 'LocalFallback';
+export type TicketAnalysisProvider = 'Unknown' | 'Mock' | 'LegacyExternal' | 'Cloudflare' | 'LocalFallback' | 'PhysicalIncidentRule';
+
+export interface PriorityMatrix {
+  priorities: TicketPriority[];
+  autoApprovePhysicalIncidents: boolean;
+}
 
 export interface Ticket {
   createdAt?: string;

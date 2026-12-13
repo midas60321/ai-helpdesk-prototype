@@ -6,6 +6,7 @@ namespace Eatrend.Helpdesk.Api.Data;
 public sealed class HelpdeskDbContext(DbContextOptions<HelpdeskDbContext> options) : DbContext(options)
 {
     public DbSet<Ticket> Tickets => Set<Ticket>();
+    public DbSet<PriorityMatrixSetting> PriorityMatrixSettings => Set<PriorityMatrixSetting>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

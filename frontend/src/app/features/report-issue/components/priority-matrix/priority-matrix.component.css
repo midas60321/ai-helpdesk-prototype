@@ -1,0 +1,10 @@
+.settings { max-width: 52rem; margin: 0 auto; padding: 1.5rem 1rem; }
+h1 { margin: 1rem 0 .4rem; font-size: 1.85rem; font-weight: 700; }
+fieldset { margin: 1.25rem 0; padding: 1rem; border: 1px solid #aebac7; border-radius: .75rem; }
+legend { padding: 0 .4rem; font-weight: 600; }
+.matrix { overflow-x: auto; }
+table { width: 100%; text-align: left; }
+th, td { padding: .35rem; }
+select { padding: .45rem; border: 1px solid #aebac7; border-radius: .35rem; background: white; }
+label { display: block; margin-top: .75rem; }
+[role='alert'] { color: #a32121; }

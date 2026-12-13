@@ -17,7 +17,7 @@ Follow the [Windows setup guide](CLOUDFLARE.md) for credentials. Set the model w
 1. The form validates name, email, site, title and description, displays progress and blocks repeated clicks.
 2. The API validates required fields and length limits. It checks an idempotency key and a normalized report hash using persistent unique indexes. Exact duplicates return the original record without another analysis or external creation.
 3. The local report is persisted as `Processing` before analysis. Original text and reporter contact details remain in local SQLite.
-4. Recognized prompt injection skips external AI. Otherwise only masked title and description go to Cloudflare Workers AI, never the separate name, email or site fields.
+4. Recognized prompt injection skips external AI. A separate local rule handles recognized physical incidents. For other reports, Cloudflare Workers AI receives only masked title and description.
 5. The adapter requests JSON and caps output at 1600 completion tokens. The default Qwen model receives a JSON schema and a request to disable thinking. Other models receive the JSON instructions in the prompt.
 6. The backend checks the exact eight assessment fields, JSON types, enum values, nonempty strings and length limits. Truncated or invalid output is rejected. JSON inside a complete Markdown fence is accepted.
 7. Normal assessments automatically call the simulated TOPdesk API and finish as `Created`, with an external ID visible in the submission dialog. No additional confirmation is required for these cases.
@@ -26,9 +26,11 @@ Follow the [Windows setup guide](CLOUDFLARE.md) for credentials. Set the model w
 
 ## Anomalies and priority
 
-The model receives the same matrix the backend uses. Individual: Low/Medium urgency gives Low priority; High gives Medium. Department: Low/Medium gives Medium; High gives High. Organization: Low gives Medium, Medium gives High, High gives Critical.
+Open **Priority matrix** from the ticket list to edit the nine impact and urgency combinations and the automatic-creation setting for physical incidents. The API validates the full matrix and stores it in SQLite. New submissions use one snapshot for both the Cloudflare prompt and the backend decision. The defaults are Low/Low/Medium for Individual, Medium/Medium/High for Department, and Medium/High/Critical for Organization, in order of increasing urgency.
 
-The AI priority is retained when it differs, with a warning and manual review. This is a business-rule disagreement, not necessarily an AI connection error. `analysisProvider=Cloudflare` means validated external analysis; `LocalFallback` means local preliminary analysis after failure; `Mock` means explicit local analysis. Review status alone does not establish a provider failure.
+The matrix determines the stored priority. A different Cloudflare recommendation triggers manual review and appears in the reason. Recognized physical injury, fire or physical damage takes Critical priority through a local phrase-based rule. By default this creates a simulated ticket automatically. Turning the setting off requires manual approval. Credential and prompt-injection safeguards still require review. The rule only recognizes supported phrases and simple qualifiers.
+
+`analysisProvider=Cloudflare` means validated external analysis. `LocalFallback` means local preliminary analysis after failure. `Mock` means explicit local analysis. `PhysicalIncidentRule` identifies the local physical incident assessment.
 
 ## Manual decisions, failure and duplication
 
@@ -38,7 +40,7 @@ The simulator returns a deterministic ID based on the local ticket ID, so retrie
 
 ## API and screens
 
-`GET /api/health`: provider/configuration presence, not a live upstream availability probe. `GET /api/tickets`: paged list with search/priority filtering. `GET /api/tickets/{id}`: details. `POST /api/tickets`: submission. `POST /api/tickets/{id}/close`: close. `DELETE /api/tickets/{id}`: local deletion. `GET /api/mock-topdesk/tickets`: confirmed simulated external tickets. No separate TOPdesk web application is installed.
+`GET /api/health`: provider/configuration presence, not a live upstream availability probe. `GET /api/tickets`: paged list with search/priority filtering. `GET /api/tickets/{id}`: details. `POST /api/tickets`: submission. `POST /api/tickets/{id}/close`: close. `DELETE /api/tickets/{id}`: local deletion. `GET /api/mock-topdesk/tickets`: confirmed simulated external tickets. `GET /api/priority-matrix` reads the settings and `PUT /api/priority-matrix` saves them. No separate TOPdesk web application is installed.
 
 ## Security and logging
 
@@ -65,10 +67,12 @@ Backend: `dotnet test backend/Eatrend.Helpdesk.Tests/Eatrend.Helpdesk.Tests.cspr
 
 On 2026-12-13, the backend built and passed 48 tests. The frontend passed 5 tests and produced a production build. Verification used .NET SDK 11.0.101 targeting .NET 10, Angular 21.2.27, Node 26.15.0 and npm 11.21.3. The backend health endpoint reported Cloudflare configured with fictional credentials. Live Workers AI authentication and inference await a test with an account token.
 
+The priority matrix checkpoint used .NET SDK 10.0.405. The Release build and all 52 backend tests passed. The frontend production build and 6 tests passed. The editor test verified saving an edited cell and the approval toggle. A separate local API instance in Mock mode returned the default matrix, saved and returned edited settings, rejected an incomplete matrix with HTTP 400, and applied the settings to fictional reports. The test received a simulated external ticket ID for an automatically approved fire report and a review status for an injury report with automatic creation switched off. Live Cloudflare inference and browser network pacing were not exercised in this checkpoint.
+
 Demonstrate a printer issue, a department outage, an anomaly requiring a manual decision, exact duplicate submission and an upstream failure. Free-model latency and availability vary. Browser click-through is not covered by the reducer unit tests.
 
 ## AI assistance
 
 Codex assisted with implementation, debugging, tests and documentation. Generated suggestions require human review. Valid JSON does not establish factual accuracy or fluent Hungarian wording. The prototype is suitable for a local fictional-data demo, not production.
 ## In-app notifications
-The header bell uses the existing ticket list (up to 100 records), displays the newest 20, and polls every 15 seconds. Opening marks the currently loaded IDs as read in browser localStorage. The unread count is browser-specific, not a server-side user inbox. Old records start with NotSent because historical delivery cannot be inferred. Live persistence check returned Created / Sent with timestamp for HD-CE3EDA7E.
+The ticket list loads when the overview opens. Submissions and ticket actions update the existing client state from their API responses. The header bell uses that list (up to 100 records), displays its newest 20, and marks loaded IDs as read in browser localStorage on opening. Old records start with NotSent because historical delivery cannot be inferred. Live persistence check returned Created / Sent with timestamp for HD-CE3EDA7E.

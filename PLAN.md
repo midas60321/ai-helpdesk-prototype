@@ -48,6 +48,7 @@ At each milestone, run relevant checks and record expected versus observed resul
 - Keep each Angular component in its own folder. Keep backend domain, application and infrastructure responsibilities separate, but add an interface only when an actual alternative implementation exists.
 - Use SQLite only when persistent deduplication and outcome history are implemented. Keep one API instance for the demo.
 - Priority should reflect both business impact and urgency. Expected fixed examples: printer issue = Low; finance department network outage = High; phishing email = IT Security; forgotten password = Access Management.
+- The default matrix is editable from the overview and stored in SQLite. A local rule assigns Critical priority to recognized physical incidents, with automatic simulated ticket creation enabled by default.
 
 ## Out of scope for the baseline
 
