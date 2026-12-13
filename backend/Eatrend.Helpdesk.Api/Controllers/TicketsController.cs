@@ -33,6 +33,7 @@ public sealed class TicketsController(HelpdeskDbContext db, TicketWorkflow workf
     }
 
     [HttpPost]
+    [RequestSizeLimit(64 * 1024)]
     public async Task<ActionResult<TicketResponse>> Post(CreateTicketRequest request, CancellationToken cancellationToken)
     {
         if (new[] { request.ReporterName, request.ReporterEmail, request.Location, request.Title, request.Description, request.IdempotencyKey }

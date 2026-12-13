@@ -60,7 +60,7 @@ Recognized physical injury, fire or physical damage invokes a local Critical-pri
 | Condition | Result |
 | --- | --- |
 | Recognized prompt injection | The backend skips Cloudflare, produces a local assessment and requests review. |
-| Recognized credentials in report text | The backend masks matching material before any external analysis and requests review. |
+| Recognized credentials in report text | The backend skips Cloudflare, produces a local assessment and requests review. |
 | AI asks for review or returns Other | The assessment stays visible and the ticket goes to review. |
 | AI timeout, upstream HTTP failure or invalid output | A local preliminary assessment is recorded and sent to review. The configured AI timeout defaults to 300 seconds. |
 | TOPdesk simulator times out, returns an HTTP error or sends an invalid response | The assessment remains available without a confirmed external ID. Review permits another attempt. The simulator derives the same reference from the same internal ID. |
@@ -71,7 +71,7 @@ A new ticket creation email is sent after automatic creation or manual approval.
 
 ## 6. Information handling and auditability
 
-- **Boundaries.** Cloudflare receives the masked issue title and description and the classification configuration. Separate reporter name, contact and location fields remain in the local database. Pattern-based masking and prompt-injection detection have limited coverage. The model has no integration tools.
+- **Boundaries.** Cloudflare receives the masked issue and illustrative examples as data in the user message, while backend rules and the priority matrix are supplied separately. Separate reporter fields remain in the local database. The model has no integration tools. The backend rejects responses containing recognized sensitive or suspicious text. Pattern-based detection can miss novel wording and obfuscation, so external classification may still be affected by prompt injection.
 - **Local records.** SQLite stores original intake fields, analysis, priority, reason, lifecycle status, external ticket ID, notification outcome and timestamps, plus the matrix and classification examples. The demo database is a local file and is not encrypted by the application.
 - **Operations logs.** Serilog writes to the console and rolling files in the repository-root `logs/` directory. The file sink rolls daily or at 10 MiB and retains up to 14 files. Structured messages record identifiers, status, timing, response codes and sanitized failure types where applicable. Application logging omits report bodies, AI response bodies, reporter email and API tokens. Logs are operational evidence and do not provide a complete immutable audit trail.
 - **Access and secrets.** The current API is intended for loopback use with fictional data. It has no production authentication or role-based authorization. Cloudflare credentials stay in server-side local settings or environment variables. Keep local secrets, data and logs outside source control.

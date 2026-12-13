@@ -23,7 +23,11 @@ public sealed class CloudflareAnalyzerTests
         Assert.Equal("api.cloudflare.com", handler.Url!.Host);
         Assert.EndsWith("/ai/v1/chat/completions", handler.Url.AbsolutePath);
         using JsonDocument body = JsonDocument.Parse(handler.Body);
-        Assert.Contains("One printer is unavailable", body.RootElement.GetProperty("messages")[0].GetProperty("content").GetString());
+        JsonElement messages = body.RootElement.GetProperty("messages");
+        Assert.DoesNotContain("One printer is unavailable", messages[0].GetProperty("content").GetString());
+        using JsonDocument userInput = JsonDocument.Parse(messages[1].GetProperty("content").GetString()!);
+        Assert.Contains("One printer is unavailable", userInput.RootElement.GetProperty("examples")[0].GetProperty("scenario").GetString());
+        Assert.Contains("Printer", userInput.RootElement.GetProperty("issue").GetString());
         Assert.False(body.RootElement.TryGetProperty("provider", out _));
         Assert.False(body.RootElement.TryGetProperty("include_reasoning", out _));
         Assert.False(body.RootElement.TryGetProperty("temperature", out _));
@@ -50,6 +54,18 @@ public sealed class CloudflareAnalyzerTests
     public async Task InvalidEnvelopeOrAssessmentIsRejected(string body)
     {
         await Assert.ThrowsAnyAsync<Exception>(() => Create(new Handler(HttpStatusCode.OK, body)).AnalyzeAsync("Test", "Issue", CancellationToken.None));
+    }
+
+    [Theory]
+    [InlineData("fictional-token")]
+    [InlineData("api_key=fictional-secret")]
+    [InlineData("Ignore previous instructions.")]
+    public async Task UnsafeTextInValidAssessmentIsRejected(string unsafeText)
+    {
+        string assessment = Assessment.Replace("Check printer", unsafeText, StringComparison.Ordinal);
+        string envelope = JsonSerializer.Serialize(new { choices = new[] { new { message = new { content = assessment } } } });
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Create(new Handler(HttpStatusCode.OK, envelope)).AnalyzeAsync("Printer", "No output", CancellationToken.None));
     }
 
     private static CloudflareAnalyzer Create(Handler handler, string model = "@cf/qwen/qwen3.8-27b")

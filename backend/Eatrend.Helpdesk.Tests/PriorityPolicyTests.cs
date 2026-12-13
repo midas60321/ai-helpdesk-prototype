@@ -15,8 +15,9 @@ public sealed class PriorityPolicyTests
             Examples = [new("A spare laptop is available.", BusinessImpact.Individual, Urgency.Low)],
         };
         Assert.True(matrix.HasValidExamples());
-        Assert.Contains("A spare laptop is available.", matrix.BuildPrompt());
-        Assert.DoesNotContain("One printer is unavailable", matrix.BuildPrompt());
+        Assert.DoesNotContain("A spare laptop is available.", matrix.BuildPrompt());
+        Assert.Contains("A spare laptop is available.", matrix.BuildInput("A printer is unavailable."));
+        Assert.DoesNotContain("One printer is unavailable", matrix.BuildInput("A printer is unavailable."));
         Assert.Equal(TicketPriority.Low, matrix.Recommend(BusinessImpact.Individual, Urgency.Low));
         Assert.False((matrix with { Examples = [new(" ", BusinessImpact.Individual, Urgency.Low)] }).HasValidExamples());
     }

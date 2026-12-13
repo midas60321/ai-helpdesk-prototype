@@ -30,7 +30,10 @@ builder.Services.AddDbContext<HelpdeskDbContext>(options =>
 bool useCloudflare = string.Equals(builder.Configuration["PlanningAI:Provider"], "Cloudflare", StringComparison.OrdinalIgnoreCase);
 if (useCloudflare)
     builder.Services.AddHttpClient<IAiAnalyzer, CloudflareAnalyzer>(client =>
-        client.Timeout = TimeSpan.FromSeconds(Math.Clamp(builder.Configuration.GetValue<int?>("PlanningAI:TimeoutSeconds") ?? 300, 1, 300)));
+    {
+        client.Timeout = TimeSpan.FromSeconds(Math.Clamp(builder.Configuration.GetValue<int?>("PlanningAI:TimeoutSeconds") ?? 300, 1, 300));
+        client.MaxResponseContentBufferSize = 32 * 1024;
+    }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 else
     builder.Services.AddScoped<IAiAnalyzer, MockAiAnalyzer>();
 builder.Services.AddScoped<TicketWorkflow>();

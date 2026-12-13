@@ -46,10 +46,12 @@ public sealed class TicketWorkflow(HelpdeskDbContext db, IAiAnalyzer analyzer, M
 
         if (containsCredential)
             logger.LogWarning("Sensitive input detected for {TicketId}: {ReasonCode}", ticket.Id, "CredentialPattern");
+        if (suspicious)
+            logger.LogWarning("Suspicious input detected for {TicketId}: {ReasonCode}", ticket.Id, "InstructionPattern");
 
         try
         {
-            if (suspicious)
+            if (suspicious || containsCredential)
                 throw new InvalidOperationException("SuspiciousOrSensitiveInput");
             CloudflareAnalyzer? remote = analyzer as CloudflareAnalyzer;
             ticket.AnalysisProvider = physicalIncident ? TicketAnalysisProvider.PhysicalIncidentRule
@@ -85,9 +87,7 @@ public sealed class TicketWorkflow(HelpdeskDbContext db, IAiAnalyzer analyzer, M
             if (useAiPriority && assessment.Priority != rulePriority)
                 logger.LogInformation("AI priority differs from matrix TicketId={TicketId} AiPriority={AiPriority} MatrixPriority={MatrixPriority}",
                     ticket.Id, assessment.Priority, rulePriority);
-            if (containsCredential)
-                ticket.PriorityReason += " Maszkolt azonosító vagy hitelesítési adat szerepel a bejelentésben; emberi ellenőrzés szükséges.";
-            ticket.RequiresHumanReview = containsCredential || assessment.RequiresHumanReview || assessment.Category == TicketCategory.Other;
+            ticket.RequiresHumanReview = assessment.RequiresHumanReview || assessment.Category == TicketCategory.Other;
             ticket.Status = ticket.RequiresHumanReview ? TicketStatus.NeedsHumanReview : TicketStatus.Created;
             if (!ticket.RequiresHumanReview)
                 ticket.ExternalTicketId = await topdesk.CreateAsync(ticket.Id, InputSafety.ForAi(assessment.Summary), cancellationToken);
@@ -116,7 +116,7 @@ public sealed class TicketWorkflow(HelpdeskDbContext db, IAiAnalyzer analyzer, M
             ticket.RequiresHumanReview = true;
             ticket.Status = TicketStatus.NeedsHumanReview;
             ticket.PriorityReason += " Emberi jóváhagyás szükséges a szimulált külső jegy létrehozása előtt.";
-            string failureNote = suspicious ? "Gyanús vagy érzékeny adat érkezett. Külső AI nem kapta meg a bejelentést; emberi ellenőrzés szükséges."
+            string failureNote = suspicious || containsCredential ? "Suspicious or sensitive input was detected. External analysis was skipped. Human review is required."
                 : aiFailed ? "Az AI-feldolgozás nem sikerült. Helyi előzetes javaslat készült; emberi ellenőrzés szükséges."
                 : "A szimulált TOPdesk API-hívás nem sikerült. Az AI-javaslat megmaradt; emberi ellenőrzés szükséges.";
             ticket.PriorityReason = $"{ticket.PriorityReason} {failureNote}".Trim();

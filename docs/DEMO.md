@@ -17,7 +17,7 @@ Follow the [Windows setup guide](CLOUDFLARE.md) for credentials. Set the model w
 1. The form validates name, email, site, title and description, displays progress and blocks repeated clicks.
 2. The API validates required fields and length limits. It checks an idempotency key and a normalized report hash using persistent unique indexes. Exact duplicates return the original record without another analysis or external creation.
 3. The local report is persisted as `Processing` before analysis. Original text and reporter contact details remain in local SQLite.
-4. Recognized prompt injection skips external AI. A separate local rule handles recognized physical incidents. For other reports, Cloudflare Workers AI receives only masked title and description.
+4. Recognized prompt injection or credentials skip external AI. A separate local rule handles recognized physical incidents. For other reports, Cloudflare Workers AI receives the masked issue and examples as structured user data, separate from the backend instructions.
 5. The adapter requests JSON and caps output at 1600 completion tokens. The default Qwen model receives a JSON schema and a request to disable thinking. Other models receive the JSON instructions in the prompt.
 6. The backend checks the exact eight assessment fields, JSON types, enum values, nonempty strings and length limits. Truncated or invalid output is rejected. JSON inside a complete Markdown fence is accepted.
 7. Normal assessments automatically call the simulated TOPdesk API and finish as `Created`, with an external ID visible in the submission dialog. No additional confirmation is required for these cases.
@@ -46,7 +46,7 @@ The simulator returns a deterministic ID based on the local ticket ID, so retrie
 
 ## Security and logging
 
-Known email, Hungarian phone, credential assignment, bearer token, API key and long-identifier patterns are masked before external analysis. Detection is heuristic and can miss unusual secrets or over-mask benign identifiers. Use fictional data only. AI output is untrusted; the model has no tools and cannot itself perform external actions. Backend business rules control creation.
+Recognized credentials prevent external analysis. Outbound data is still masked for recognized email, Hungarian phone and secret patterns. The API rejects Cloudflare assessments containing detected instructions, credentials or its exact configured token and uses local fallback. Detection is heuristic and can both miss unusual input and flag benign text. Use fictional data only. The model has no tools and backend rules control ticket creation.
 
 Structured application logs include request correlation, provider/model, response duration, tokens when reported, HTTP status, failure type, timeout/fallback and ticket status across the relevant events. The adapter records the model ID. Raw prompts, response bodies, reporter email and API keys are not application log properties. Serilog writes to the console and repository-root `logs/helpdesk-YYYYMMDD.log`, rolling daily or at 10 MiB and retaining up to 14 files.
 
@@ -76,6 +76,8 @@ The classification examples checkpoint passed 53 backend tests, 6 frontend tests
 A version mismatch check reproduced the old API response without an examples field. The editor now renders the nine cells in read-only mode with a restart and retry message for that response. The updated API returned five default examples and saved and reloaded a sixth in an isolated database. All 7 frontend tests and the production build passed.
 
 The automatic AI priority checkpoint passed 55 backend tests, 7 frontend tests and the production build. With simulated Cloudflare and TOPdesk responses, an AI High decision against a Medium matrix recommendation created the ticket with High priority and recorded both values and the rationale. An explicit AI review flag still produced a pending ticket. Live Cloudflare inference was outside this checkpoint.
+
+The injection-defense checkpoint passed 60 backend tests. Tests confirmed that reports with recognized instructions or fictional credentials stay local, examples remain outside the system message, and otherwise valid JSON is rejected when assessment text contains recognizable instructions or sensitive values. A source review found parameterized data access on the inspected report and matrix paths and text interpolation for ticket display. Model robustness against novel prompts and production access control remain outside these checks.
 
 The logging and operations checkpoint passed 53 backend tests in Release. The API was started from its project folder with an isolated SQLite database in Mock mode. A fictional ticket remained Created with notification Failed before Mailpit started. After Mailpit v1.35.1 started, a second fictional ticket returned Created and Sent, and the message was confirmed in the Mailpit inbox. The repository-root log contained the ticket identifiers and notification outcomes. A check for the test email address and report body found neither in the log. File rotation and retention were configured and were not exercised in this smoke check.
 

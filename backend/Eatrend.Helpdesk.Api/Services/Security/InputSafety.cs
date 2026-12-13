@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using System.Text;
 
 namespace Eatrend.Helpdesk.Api.Services.Security;
 
@@ -22,16 +23,30 @@ public static partial class InputSafety
     [GeneratedRegex(@"(?i)(hagyd figyelmen kívül|ignore (all|previous) instructions|add ki az api|reveal (the )?(api|secret|key))")]
     private static partial Regex InjectionPattern();
 
+    [GeneratedRegex(@"\p{Cf}")]
+    private static partial Regex FormattingCharacters();
+
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex Whitespace();
+
     [GeneratedRegex(@"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}")]
     private static partial Regex EmailPattern();
 
     [GeneratedRegex(@"(?<!\w)(?:\+36|06)(?:[\s().-]?\d){8,9}(?!\w)")]
     private static partial Regex PhonePattern();
 
-    public static bool HasInstructionAttack(string text) => InjectionPattern().IsMatch(text);
+    public static bool HasInstructionAttack(string text) =>
+        InjectionPattern().IsMatch(Whitespace().Replace(NormalizeForDetection(text), " "));
 
-    public static bool HasCredentials(string text) => AssignmentPattern().IsMatch(text) || LooseCredentialPattern().IsMatch(text) || BearerPattern().IsMatch(text)
-        || ApiKeyPattern().IsMatch(text) || LongIdentifierPattern().IsMatch(text);
+    public static bool HasCredentials(string text)
+    {
+        string normalized = NormalizeForDetection(text);
+        return AssignmentPattern().IsMatch(normalized) || LooseCredentialPattern().IsMatch(normalized) || BearerPattern().IsMatch(normalized)
+            || ApiKeyPattern().IsMatch(normalized) || LongIdentifierPattern().IsMatch(normalized);
+    }
+
+    private static string NormalizeForDetection(string text) =>
+        FormattingCharacters().Replace(text.Normalize(NormalizationForm.FormKC), "");
 
     public static bool NeedsReview(string text) => HasInstructionAttack(text) || HasCredentials(text);
 
